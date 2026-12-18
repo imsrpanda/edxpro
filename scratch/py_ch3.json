@@ -1,0 +1,298 @@
+{
+  "id": "oop-metaclasses-typing",
+  "number": 3,
+  "title": "Object-Oriented Mastery, Metaclasses & Typing",
+  "subtitle": "Multiple inheritance MRO, descriptors, __slots__, metaclasses and modern static typing with Pydantic",
+  "description": "Master advanced object-oriented design and metaprogramming in Python: C3 Linearization algorithm, descriptor protocols, memory saving with __slots__, metaclass class construction, and strict static type contracts with Pydantic v2.",
+  "level": "Advanced",
+  "iconName": "Shield",
+  "color": "#38bdf8",
+  "gradient": "from-sky-500 to-indigo-600",
+  "topics": [
+    {
+      "id": "oop-multiple-inheritance-mro",
+      "title": "Multiple Inheritance, C3 Linearization Algorithm & super()",
+      "subtitle": "Diamond inheritance resolution, cooperative super() calls and MRO traversal",
+      "chapterId": "oop-metaclasses-typing",
+      "level": "Advanced",
+      "estimatedMinutes": 22,
+      "summary": "Demystify Python's multiple inheritance: The diamond problem, why super() does not simply call the parent class, and how the C3 Linearization algorithm constructs a deterministic Method Resolution Order (Class.__mro__).",
+      "realWorldScenarioTitle": "The Duplicate Logging Bug in Diamond Multiple Inheritance",
+      "realWorldScenarioDescription": "A microservice framework had classes AuditedService and AuthenticatedService inheriting from BaseService. A combined PaymentService called BaseService.handle() directly in both subclasses, causing every payment to charge and log twice. Refactoring to cooperative super() resolved the diamond call order correctly.",
+      "mentalModelAnalogy": "super() is not a pointer to your parent; it is an elevator button taking you to the next floor along the building's predetermined floor directory (the MRO sequence).",
+      "underTheHoodNotes": [
+        "Python resolves method calls using the C3 Linearization algorithm (PEP 275), ensuring monotonic precedence and local precedence order.",
+        "Inspect the resolution chain anytime using 'Class.__mro__' or 'Class.mro()'.",
+        "super() is dynamic: In 'super().method()', Python looks up the class AFTER the current class in the caller instance's MRO.",
+        "For multiple inheritance to work cooperatively, all classes in the hierarchy must use super() with consistent signature arguments (**kwargs).",
+        "Violating C3 consistency constraints raises 'TypeError: Cannot create a consistent method resolution order (MRO)'."
+      ],
+      "keyTakeaways": [
+        "Always use super() instead of hardcoded ParentClass.method(self) to support cooperative multiple inheritance.",
+        "Inspect MyClass.__mro__ when debugging unexpected method override execution orders.",
+        "Use mixins (small classes providing single orthogonal capabilities) rather than deep multi-level inheritance trees.",
+        "Pass **kwargs down cooperative super() chains so mixins can accept custom arguments safely."
+      ],
+      "codeSample": {
+        "title": "Cooperative Multiple Inheritance with super() & MRO Inspection",
+        "description": "Solving diamond inheritance using cooperative super calls and kwargs forwarding.",
+        "language": "python",
+        "code": "class BaseService:\n    def execute(self, **kwargs):\n        print(\"  🟢 BaseService.execute()\")\n\nclass AuditingMixin(BaseService):\n    def execute(self, **kwargs):\n        print(\"  📋 [AUDIT] Logging transaction initiation...\")\n        super().execute(**kwargs) # Delegates to next in MRO\n        print(\"  📋 [AUDIT] Transaction verified.\")\n\nclass MetricsMixin(BaseService):\n    def execute(self, **kwargs):\n        print(\"  ⏱️ [METRICS] Starting latency timer...\")\n        super().execute(**kwargs) # Delegates to next in MRO\n        print(\"  ⏱️ [METRICS] Latency recorded: 12ms\")\n\n# Diamond Inheritance: PaymentService combines both mixins\nclass PaymentService(AuditingMixin, MetricsMixin):\n    def execute(self, **kwargs):\n        print(\"🚀 PaymentService processing order:\")\n        super().execute(**kwargs)\n\n# Inspect the C3 Method Resolution Order\nprint(\"Method Resolution Order (MRO):\")\nfor idx, cls in enumerate(PaymentService.__mro__):\n    print(f\"  {idx}: {cls.__name__}\")\n\n# Run cooperative execution\nservice = PaymentService()\nservice.execute()"
+      },
+      "quiz": [
+        {
+          "id": "q-py-mro-1",
+          "question": "What algorithm does Python use to determine the Method Resolution Order (MRO) in multiple inheritance?",
+          "options": [
+            "Depth-First Search (DFS)",
+            "Breadth-First Search (BFS)",
+            "C3 Linearization Algorithm",
+            "Dijkstra's Shortest Path Algorithm"
+          ],
+          "correctIndex": 2,
+          "explanation": "Python 2.3+ adopted the C3 Linearization algorithm, which guarantees monotonicity (subclasses appear before superclasses) and preserves local precedence order."
+        },
+        {
+          "id": "q-py-mro-2",
+          "question": "In Python, what does calling 'super().action()' actually do?",
+          "options": [
+            "It calls the immediate parent class listed first in the class header",
+            "It searches for 'action' starting from the class immediately following the current class in the instance's MRO",
+            "It resets the object to its default state",
+            "It calls the global function named action"
+          ],
+          "correctIndex": 1,
+          "explanation": "super() is dynamic and context-aware. It locates the current class in the instance's MRO chain and begins searching for the requested method in the next class in that sequence."
+        },
+        {
+          "id": "q-py-mro-3",
+          "question": "What happens if you define a class inheritance structure that violates the C3 monotonicity constraint?",
+          "options": [
+            "Python guesses a random resolution order",
+            "Python raises a TypeError at class definition time: 'Cannot create a consistent method resolution order'",
+            "It compiles but causes segmentation faults at runtime",
+            "It silently ignores the second base class"
+          ],
+          "correctIndex": 1,
+          "explanation": "If C3 cannot linearize the class hierarchy without violating local precedence or monotonicity, CPython raises a TypeError immediately when the class is defined."
+        }
+      ],
+      "badgeReward": "MRO Architecture Master",
+      "playgroundType": "mro-visualizer"
+    },
+    {
+      "id": "descriptors-properties-slots",
+      "title": "Descriptors, __slots__ & @dataclass(slots=True) Memory Optimization",
+      "subtitle": "The descriptor protocol (__get__/__set__), @property, and modern @dataclass(slots=True, frozen=True)",
+      "chapterId": "oop-metaclasses-typing",
+      "level": "Advanced",
+      "estimatedMinutes": 24,
+      "summary": "Master Python's attribute interception machinery and memory optimization: The descriptor protocol (__get__, __set__, __delete__) powering @property and ORM field validation, how __slots__ eliminates the 150-byte per-instance __dict__ overhead for millions of objects, and modern @dataclass(slots=True, frozen=True) as the high-performance, lightweight alternative to manual __init__ and __slots__ boilerplate before reaching for Pydantic v2.",
+      "realWorldScenarioTitle": "The 8 GB In-Memory Cache Explosion: 5 Million Object __dict__ Tax",
+      "realWorldScenarioDescription": "A fintech pricing service cached 5,000,000 stock ticker quote objects in memory. Because standard Python classes allocate a 150-byte dynamic dictionary (__dict__) per instance, the cache consumed over 7.8 GB of RAM and triggered out-of-memory container crashes. Switching to '@dataclass(slots=True, frozen=True)' stripped the __dict__ and __weakref__ overhead, slashing memory consumption to 1.8 GB (a 77% reduction) while making quote objects immutable and hashable.",
+      "mentalModelAnalogy": "A regular Python object is like a person carrying an expandable backpack (__dict__) where they can stuff arbitrary items anytime. A __slots__ or @dataclass(slots=True) object is like a fitted tailored suit with a fixed number of pockets—no backpack weight, ultra-sleek, and instant access.",
+      "underTheHoodNotes": [
+        "A descriptor is an object attribute with 'binding behavior', defined by implementing __get__, __set__, or __delete__.",
+        "Data descriptors (implementing __set__ or __delete__) take precedence over instance __dict__ during attribute lookup.",
+        "Non-data descriptors (implementing only __get__, like regular methods) are overridden by instance dictionary keys.",
+        "By default, every Python instance has a __dict__ for dynamic attributes, costing ~150-200 bytes per object on 64-bit systems.",
+        "Specifying __slots__ tells CPython to allocate a fixed-size C array of pointers directly in the PyObject struct, completely bypassing __dict__.",
+        "@dataclass(slots=True, frozen=True) in Python 3.10+ automatically constructs a class with __slots__, generates __hash__, and prevents attribute mutation."
+      ],
+      "keyTakeaways": [
+        "Use @dataclass(slots=True) as the modern, zero-boilerplate replacement for manual __init__ + __slots__ classes.",
+        "Use 'frozen=True' with @dataclass(slots=True) to make objects immutable and hashable for use as dictionary keys or set members.",
+        "Data descriptors take lookup precedence over __dict__; non-data descriptors yield to instance attributes.",
+        "For collections of millions of objects, __slots__ or dataclass(slots=True) reduces memory footprint by 60% to 80%."
+      ],
+      "codeSample": {
+        "title": "Descriptors, __slots__ & Modern @dataclass(slots=True, frozen=True)",
+        "description": "Contrasting manual validation descriptors with ultra-lightweight, immutable @dataclass(slots=True).",
+        "language": "python",
+        "code": "from dataclasses import dataclass\nimport sys\n\n# 1. CUSTOM VALIDATION DESCRIPTOR\nclass NonNegativeNumber:\n    def __set_name__(self, owner, name):\n        self.private_name = f\"_{name}\"\n\n    def __get__(self, instance, owner):\n        if instance is None:\n            return self\n        return getattr(instance, self.private_name, 0.0)\n\n    def __set__(self, instance, value):\n        if not isinstance(value, (int, float)) or value < 0:\n            raise ValueError(f\"Value must be a non-negative number, got {value}\")\n        setattr(instance, self.private_name, float(value))\n\n# 2. MODERN LIGHTWEIGHT IMMUTABLE MODEL: @dataclass(slots=True, frozen=True)\n# Combines:\n#   - slots=True: Eliminates __dict__, saves ~75% memory\n#   - frozen=True: Immutable instances, auto-generates __hash__\n#   - kw_only=True: Enforces keyword arguments for clarity\n@dataclass(slots=True, frozen=True, kw_only=True)\nclass StockQuote:\n    symbol: str\n    bid_price: float\n    ask_price: float\n    volume: int\n\n    @property\n    def spread(self) -> float:\n        return round(self.ask_price - self.bid_price, 4)\n\n# 3. TRADITIONAL CLASS (Allocates __dict__)\nclass StandardQuote:\n    def __init__(self, symbol: str, bid: float, ask: float, vol: int):\n        self.symbol = symbol\n        self.bid_price = bid\n        self.ask_price = ask\n        self.volume = vol\n\n# Memory comparison\nstd_obj = StandardQuote(\"AAPL\", 182.50, 182.55, 1000)\nslot_obj = StockQuote(symbol=\"AAPL\", bid_price=182.50, ask_price=182.55, volume=1000)\n\nprint(f\"Standard Quote has __dict__: {hasattr(std_obj, '__dict__')}\")\nprint(f\"Slots Quote has __dict__:    {hasattr(slot_obj, '__dict__')}\")\n\n# Hashable & Immutable: Can be used as dict keys or in sets!\norder_book = {slot_obj: \"Order #90412\"}\nprint(f\"Spread: ${slot_obj.spread} | Cached in dict key: {order_book[slot_obj]}\")\n\ntry:\n    slot_obj.bid_price = 185.0  # Raises FrozenInstanceError!\nexcept Exception as e:\n    print(f\"Immutability guard: {type(e).__name__} - {e}\")"
+      },
+      "quiz": [
+        {
+          "id": "q-py-slot-1",
+          "question": "What is the primary memory and performance advantage of using @dataclass(slots=True) in Python 3.10+?",
+          "options": [
+            "It compiles the dataclass into native WebAssembly",
+            "It instructs CPython to omit the dynamic __dict__ and __weakref__ per-instance hash tables, reducing memory by up to 75%",
+            "It automatically converts all methods to asyncio coroutines",
+            "It removes type annotations from runtime evaluation"
+          ],
+          "correctIndex": 1,
+          "explanation": "By setting slots=True, the dataclass generates a class with __slots__, allocating a compact fixed-size pointer array for attributes and eliminating the 150+ byte __dict__ dictionary per instance."
+        },
+        {
+          "id": "q-py-slot-2",
+          "question": "What does setting 'frozen=True' on a @dataclass achieve?",
+          "options": [
+            "It freezes the program execution until user input is received",
+            "It prevents attribute reassignment after initialization and auto-generates a __hash__() method, making instances immutable and hashable",
+            "It disables all descriptor lookups",
+            "It writes the object directly to disk storage"
+          ],
+          "correctIndex": 1,
+          "explanation": "frozen=True makes the dataclass instances immutable by overriding __setattr__ and __delattr__ to raise FrozenInstanceError, and generates an appropriate __hash__() method."
+        },
+        {
+          "id": "q-py-slot-3",
+          "question": "In Python's descriptor lookup order, which descriptor type takes precedence over an instance's __dict__?",
+          "options": [
+            "Non-data descriptors (implementing only __get__)",
+            "Data descriptors (implementing __set__ and/or __delete__)",
+            "Static methods (@staticmethod)",
+            "Module-level global variables"
+          ],
+          "correctIndex": 1,
+          "explanation": "Data descriptors implement __set__ or __delete__ and have higher precedence than instance __dict__ keys during attribute access. Non-data descriptors (like regular methods) yield to keys present in instance __dict__."
+        }
+      ],
+      "badgeReward": "Memory Optimization Master",
+      "playgroundType": "descriptors-slots"
+    },
+    {
+      "id": "metaclasses-init-subclass",
+      "title": "Metaclasses, __init_subclass__ & Class Construction",
+      "subtitle": "The type metaclass, class factories, registration patterns and PEP 487 ergonomics",
+      "chapterId": "oop-metaclasses-typing",
+      "level": "Masterclass",
+      "estimatedMinutes": 24,
+      "summary": "Explore the deepest layer of Python's object model: Metaclasses (classes that create classes). Understand the class creation lifecycle (metaclass.__prepare__ -> type.__new__ -> type.__init__), how ORMs and frameworks register models, and when to use modern PEP 487 __init_subclass__ instead of heavy metaclasses.",
+      "realWorldScenarioTitle": "The Automated Plugin Registry in an API Gateway",
+      "realWorldScenarioDescription": "An API gateway needed third-party developers to write plugins that automatically register their endpoints, validate route schemas, and bind authentication rules upon import. Using __init_subclass__ allowed plugins to auto-register cleanly without requiring developers to register classes in manual configuration files.",
+      "mentalModelAnalogy": "If an object is a toy made of plastic, a class is the steel mold that shapes the toy. A metaclass is the blacksmith that crafts the steel mold.",
+      "underTheHoodNotes": [
+        "In Python, classes are themselves instances of metaclasses: 'type(MyClass) is type' by default.",
+        "The class creation pipeline executes: 1) Metaclass.__prepare__() -> returns namespace dict, 2) Class body executes in that namespace, 3) Metaclass.__new__() creates the class object, 4) Metaclass.__init__() initializes it.",
+        "PEP 487 introduced '__init_subclass__(cls, **kwargs)': It runs whenever a class is subclassed, providing 90% of metaclass power with zero metaclass conflict headaches.",
+        "Multiple inheritance involving classes with different metaclasses raises 'TypeError: metaclass conflict' unless a unified child metaclass is created.",
+        "Metaclasses power major frameworks: Django ORM models, Pydantic v1 BaseModels, and SQLAlchemy declarative bases."
+      ],
+      "keyTakeaways": [
+        "Favor __init_subclass__ over custom metaclasses for plugin registration, schema validation, and class hook injection.",
+        "Use custom metaclasses (__new__) when you need to intercept or modify the class namespace before the class object is allocated.",
+        "Remember Tim Peters' famous quote: 'Metaclasses are deeper magic than 99% of users should ever worry about.'",
+        "Keep class factories clean: validate invariants at class creation time so errors surface at import, not in production runtime."
+      ],
+      "codeSample": {
+        "title": "Plugin Auto-Registration using Modern __init_subclass__ (PEP 487)",
+        "description": "Enforcing subclass validation and automated plugin registry with zero metaclass conflicts.",
+        "language": "python",
+        "code": "from typing import Type\n\nclass PaymentProviderPlugin:\n    \"\"\"Base class that automatically registers and validates all subclasses.\"\"\"\n    REGISTRY: dict[str, Type[\"PaymentProviderPlugin\"]] = {}\n\n    def __init_subclass__(cls, provider_id: str, is_active: bool = True, **kwargs):\n        super().__init_subclass__(**kwargs)\n        \n        # Invariant validation at class creation time (module import)!\n        if not provider_id or not provider_id.isupper():\n            raise ValueError(f\"Provider ID '{provider_id}' must be non-empty and UPPERCASE!\")\n\n        if provider_id in cls.REGISTRY:\n            raise KeyError(f\"Duplicate payment provider ID registered: '{provider_id}'\")\n\n        if is_active:\n            cls.REGISTRY[provider_id] = cls\n            print(f\"🔌 [PLUGIN REGISTERED] '{provider_id}' mapped to {cls.__name__}\")\n\n    def process_charge(self, amount: float) -> str:\n        raise NotImplementedError\n\n# Subclasses register automatically at definition time!\nclass StripePlugin(PaymentProviderPlugin, provider_id=\"STRIPE\"):\n    def process_charge(self, amount: float) -> str:\n        return f\"Charging ${amount:.2f} via Stripe API\"\n\nclass PayPalPlugin(PaymentProviderPlugin, provider_id=\"PAYPAL\"):\n    def process_charge(self, amount: float) -> str:\n        return f\"Redirecting to PayPal for ${amount:.2f}\"\n\n# Verify active registry\nprint(f\"\\nTotal active providers in registry: {len(PaymentProviderPlugin.REGISTRY)}\")\nfor key, plugin_cls in PaymentProviderPlugin.REGISTRY.items():\n    print(f\"  - Key: {key} -> {plugin_cls()}\")"
+      },
+      "quiz": [
+        {
+          "id": "q-py-meta-1",
+          "question": "What is the default metaclass of all standard classes in Python 3?",
+          "options": [
+            "object",
+            "type",
+            "meta",
+            "ClassFactory"
+          ],
+          "correctIndex": 1,
+          "explanation": "In Python, 'type' is the default metaclass. Just as normal instances are created by calling their class, classes themselves are instances of 'type' (isinstance(MyClass, type) is True)."
+        },
+        {
+          "id": "q-py-meta-2",
+          "question": "Why was '__init_subclass__' introduced in Python 3.6 (PEP 487)?",
+          "options": [
+            "To replace decorators",
+            "To provide a clean, simple hook for class customization and registration without needing complex metaclasses or risking metaclass conflicts",
+            "To speed up integer addition",
+            "To make all classes abstract"
+          ],
+          "correctIndex": 1,
+          "explanation": "PEP 487 introduced __init_subclass__ so parent classes can customize, inspect, and register subclasses upon definition without the ceremony, syntax hurdles, or multiple inheritance conflicts of custom metaclasses."
+        },
+        {
+          "id": "q-py-meta-3",
+          "question": "When does the code inside '__init_subclass__' execute?",
+          "options": [
+            "When an instance of the subclass is initialized (__init__)",
+            "At module import time, immediately when the subclass definition is executed by CPython",
+            "When the garbage collector runs",
+            "When the process exits"
+          ],
+          "correctIndex": 1,
+          "explanation": "__init_subclass__ runs at class creation time (when the class statement is evaluated during module import), allowing compile-time-like validation of class structures before any instances exist."
+        }
+      ],
+      "badgeReward": "Metaclass Alchemist",
+      "playgroundType": "metaclass-builder"
+    },
+    {
+      "id": "static-typing-protocols-pydantic",
+      "title": "Static Typing, Generics, Protocols & Pydantic v2",
+      "subtitle": "Nominal vs structural subtyping, TypeVar, Protocol, and Rust-powered serialization",
+      "chapterId": "oop-metaclasses-typing",
+      "level": "Advanced",
+      "estimatedMinutes": 24,
+      "summary": "Bridge Python's dynamic runtime with modern static type verification: Nominal vs structural subtyping (typing.Protocol / duck typing at type-check time), type narrowing with TypeGuard, and high-throughput serialization and validation using Pydantic v2's Rust core (pydantic-core).",
+      "realWorldScenarioTitle": "The Undetected Type Error That Cost $1.2 Million in Currency Conversion",
+      "realWorldScenarioDescription": "An internal financial endpoint accepted 'amount' as a string '\"100\"' instead of float 100.0. A mathematical formula concatenated strings instead of multiplying numbers, generating corrupted customer invoices. Adopting Pydantic v2 and strict Mypy type-checking caught all type mismatch regressions in CI.",
+      "mentalModelAnalogy": "Nominal typing (ABC) is checking a person's driver's license (must explicitly extend the class). Structural typing (Protocol) is asking them to drive a car: If they can steer, accelerate, and brake (implements methods), they are a driver regardless of their license.",
+      "underTheHoodNotes": [
+        "Python typing is erased at runtime (unless using tools that inspect __annotations__ like Pydantic).",
+        "typing.Protocol implements structural subtyping (PEP 544): Classes don't need to inherit from the Protocol; matching method signatures is sufficient.",
+        "@runtime_checkable allows isinstance(obj, MyProtocol) checks against Protocol classes at runtime.",
+        "Pydantic v2 completely rewrote its validation engine in Rust (pydantic-core), achieving 5x-50x faster serialization and validation than Pydantic v1.",
+        "Use TypeVar with bounds or PEP 695 type parameters to enforce strict relationship contracts between inputs and outputs."
+      ],
+      "keyTakeaways": [
+        "Use typing.Protocol for duck-typed interfaces across independent packages without shared class hierarchies.",
+        "Use Pydantic v2 for parsing, validating, and serializing external JSON/HTTP payloads.",
+        "Run Mypy or Pyright in CI with strict mode enabled to guarantee type safety before release.",
+        "Avoid using 'Any'; use 'object' if values are untyped, forcing callers to narrow types before operating on them."
+      ],
+      "codeSample": {
+        "title": "Structural Protocols & Pydantic v2 Serialization Validation",
+        "description": "Implementing structural typing and high-speed schema validation with Pydantic.",
+        "language": "python",
+        "code": "from typing import Protocol, runtime_checkable\nfrom pydantic import BaseModel, Field, EmailStr, PositiveFloat\n\n# 1. Structural Subtyping with Protocol (Duck Typing for Type Checkers)\n@runtime_checkable\nclass Notifier(Protocol):\n    def send_alert(self, message: str) -> bool:\n        \"\"\"Any class with this exact signature satisfies the Protocol!\"\"\"\n        ...\n\nclass SlackService:\n    # Does NOT inherit from Notifier! Satisfies Protocol structurally.\n    def send_alert(self, message: str) -> bool:\n        print(f\"💬 [SLACK] {message}\")\n        return True\n\ndef dispatch_notification(service: Notifier, msg: str):\n    service.send_alert(msg)\n\nslack = SlackService()\nprint(f\"Is SlackService a Notifier? {isinstance(slack, Notifier)}\") # True!\ndispatch_notification(slack, \"Server CPU at 95%!\")\n\n# 2. Pydantic v2 Validated Data Model (Backed by Rust pydantic-core)\nclass UserRegistrationPayload(BaseModel):\n    user_id: str = Field(..., min_length=3, max_length=20)\n    email: EmailStr\n    initial_balance: PositiveFloat = 10.0\n\n# Parsing raw JSON with automatic validation\nvalid_raw_data = {\"user_id\": \"alice_dev\", \"email\": \"alice@edxpro.in\", \"initial_balance\": 150.0}\nuser = UserRegistrationPayload.model_validate(valid_raw_data)\nprint(f\"\\n✅ Validated User: {user.user_id} ({user.email}) -> ${user.initial_balance:.2f}\")\nprint(f\"JSON Export: {user.model_dump_json()}\")"
+      },
+      "quiz": [
+        {
+          "id": "q-py-type-1",
+          "question": "What is the key difference between an Abstract Base Class (ABC) and a Protocol in Python?",
+          "options": [
+            "ABCs are faster than Protocols",
+            "ABCs require explicit nominal inheritance (class MyClass(MyABC)), whereas Protocols support structural duck typing without inheritance",
+            "Protocols cannot have methods",
+            "ABCs are deprecated in Python 3.12"
+          ],
+          "correctIndex": 1,
+          "explanation": "ABCs enforce nominal subtyping: a class must explicitly inherit from the ABC. Protocols (PEP 544) enforce structural subtyping: any class that implements the required methods and signatures automatically satisfies the protocol without inheriting from it."
+        },
+        {
+          "id": "q-py-type-2",
+          "question": "Why is Pydantic v2 significantly faster than Pydantic v1?",
+          "options": [
+            "It disabled validation completely",
+            "Its core validation and serialization logic was rewritten in Rust (pydantic-core)",
+            "It only works on Linux",
+            "It compiles Python into Java bytecode"
+          ],
+          "correctIndex": 1,
+          "explanation": "Pydantic v2 moved the entire validation and JSON serialization engine into a compiled Rust library called pydantic-core, yielding speed improvements of up to 5x-50x over the pure Python v1 implementation."
+        },
+        {
+          "id": "q-py-type-3",
+          "question": "What does decorating a Protocol class with '@runtime_checkable' allow you to do?",
+          "options": [
+            "It turns off static type checking",
+            "It enables runtime isinstance() and issubclass() checks against the Protocol based on method presence",
+            "It compiles the protocol to C",
+            "It makes all attributes public"
+          ],
+          "correctIndex": 1,
+          "explanation": "@runtime_checkable inspects objects at runtime: calling isinstance(obj, MyProtocol) checks whether the object defines the callable attributes declared in the protocol."
+        }
+      ],
+      "badgeReward": "Type System Specialist",
+      "playgroundType": "typing-protocol"
+    }
+  ]
+}

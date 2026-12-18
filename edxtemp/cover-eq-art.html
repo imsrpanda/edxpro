@@ -1,0 +1,223 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 850px;
+    height: 1100px;
+    overflow: hidden;
+    background: #FDF8F3;
+    position: relative;
+  }
+  canvas#wc { position: absolute; inset: 0; width: 850px; height: 1100px; }
+  svg#scene { position: absolute; inset: 0; width: 850px; height: 1100px; }
+</style>
+</head>
+<body>
+<canvas id="wc" width="850" height="1100"></canvas>
+<svg id="scene" viewBox="0 0 850 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="wc-edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="4" seed="19" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <radialGradient id="sunsetGlow" cx="50%" cy="32%" r="58%">
+      <stop offset="0%" stop-color="#FFEAD0" stop-opacity="0.72"/>
+      <stop offset="55%" stop-color="#F5D0C5" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FDF8F3" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="blanketSage" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#A8D0C6"/>
+      <stop offset="100%" stop-color="#76AB9E"/>
+    </linearGradient>
+    <linearGradient id="rugWarm" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#F4DFC8"/>
+      <stop offset="50%" stop-color="#EAD0B3"/>
+      <stop offset="100%" stop-color="#F4DFC8"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="850" height="1100" fill="url(#sunsetGlow)" />
+
+  <!-- Watercolor Rainbow & Stars Arch behind the scene (leaving upper third clean for cover typography!) -->
+  <g filter="url(#wc-edge)" opacity="0.65">
+    <path d="M90 730 A335 300 0 0 1 760 730" fill="none" stroke="#EE947A" stroke-width="26" stroke-linecap="round"/>
+    <path d="M120 730 A305 270 0 0 1 730 730" fill="none" stroke="#F0C05A" stroke-width="24" stroke-linecap="round"/>
+    <path d="M150 730 A275 240 0 0 1 700 730" fill="none" stroke="#84B8A8" stroke-width="24" stroke-linecap="round"/>
+    <path d="M180 730 A245 210 0 0 1 670 730" fill="none" stroke="#B39CD0" stroke-width="22" stroke-linecap="round"/>
+  </g>
+
+  <!-- Corner Botanical Leaves & Starry Night Accents -->
+  <g filter="url(#wc-edge)" opacity="0.72">
+    <path d="M-10 35 Q68 48 96 98 Q46 95 -10 35 Z" fill="#9B89B3"/>
+    <path d="M-10 85 Q50 105 68 152 Q22 140 -10 85 Z" fill="#76AB9E"/>
+    <path d="M860 35 Q785 48 756 98 Q806 95 860 35 Z" fill="#9B89B3"/>
+    <path d="M860 85 Q798 105 780 152 Q826 140 860 85 Z" fill="#76AB9E"/>
+  </g>
+
+  <!-- Cozy Floor Rug -->
+  <g filter="url(#wc-edge)">
+    <ellipse cx="425" cy="915" rx="365" ry="128" fill="url(#rugWarm)" stroke="#BFA588" stroke-width="3"/>
+    <ellipse cx="425" cy="915" rx="330" ry="106" fill="none" stroke="#D89A82" stroke-width="2.5" stroke-dasharray="10,8"/>
+  </g>
+
+  <!-- Silly Tiny "Worry Monster" sitting peacefully in a cute jar/bubble (tamed!) -->
+  <g transform="translate(115, 765)" filter="url(#wc-edge)">
+    <rect x="0" y="25" width="96" height="108" rx="22" fill="#E8F4F8" fill-opacity="0.78" stroke="#64748B" stroke-width="2.5"/>
+    <rect x="14" y="10" width="68" height="18" rx="6" fill="#D99B26" stroke="#334155" stroke-width="2"/>
+    <!-- Cute tiny purple fuzzy Worry Monster asleep inside -->
+    <ellipse cx="48" cy="92" rx="26" ry="24" fill="#9B89B3" stroke="#2C3E50" stroke-width="2"/>
+    <polygon points="30,74 24,58 38,68" fill="#E9B44C" stroke="#2C3E50" stroke-width="1.6"/>
+    <polygon points="66,74 72,58 58,68" fill="#E9B44C" stroke="#2C3E50" stroke-width="1.6"/>
+    <path d="M36 90 Q41 94 45 90" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+    <path d="M51 90 Q56 94 60 90" fill="none" stroke="#1E293B" stroke-width="2" stroke-linecap="round"/>
+    <circle cx="48" cy="100" r="3" fill="#E07A5F"/>
+  </g>
+
+  <!-- Calm Smiling Child Sitting Cross-Legged on Cozy Cushion Doing Feelings Workbook & Hugging Plushie -->
+  <g transform="translate(0, 15)" filter="url(#wc-edge)">
+    <!-- Fluffy Floor Cushion -->
+    <ellipse cx="380" cy="880" rx="150" ry="44" fill="#F2B8A2" stroke="#3D312A" stroke-width="2.5"/>
+    <!-- Kid Sweater (Mustard Gold) -->
+    <path d="M295 835 C305 715 335 675 380 675 C425 675 455 715 465 835 Z" fill="#E9B44C" stroke="#2C3E50" stroke-width="2.6"/>
+    <!-- Kid Crossed Legs -->
+    <ellipse cx="330" cy="862" rx="54" ry="22" fill="#4A6B82" stroke="#2C3E50" stroke-width="2.4"/>
+    <ellipse cx="430" cy="862" rx="54" ry="22" fill="#4A6B82" stroke="#2C3E50" stroke-width="2.4"/>
+
+    <!-- Kid Head & Calm Peaceful Expression -->
+    <circle cx="380" cy="612" r="58" fill="#F5CBA7" stroke="#2C3E50" stroke-width="2.6"/>
+    <!-- Pigtails / Curly Puffs -->
+    <circle cx="322" cy="575" r="24" fill="#3E2723" stroke="#2C3E50" stroke-width="2.2"/>
+    <circle cx="438" cy="575" r="24" fill="#3E2723" stroke="#2C3E50" stroke-width="2.2"/>
+    <path d="M322 604 C320 550 355 538 380 542 C405 538 440 550 438 604 C418 576 396 568 380 574 C364 568 342 576 322 604 Z" fill="#3E2723" stroke="#2C3E50" stroke-width="2.4"/>
+    <!-- Gentle Happy Eyes & Smile -->
+    <circle cx="358" cy="614" r="6" fill="#1E293B"/>
+    <circle cx="356" cy="612" r="2" fill="#FFFFFF"/>
+    <circle cx="402" cy="614" r="6" fill="#1E293B"/>
+    <circle cx="400" cy="612" r="2" fill="#FFFFFF"/>
+    <ellipse cx="343" cy="628" rx="9" ry="5" fill="#E07A5F" opacity="0.45"/>
+    <ellipse cx="417" cy="628" rx="9" ry="5" fill="#E07A5F" opacity="0.45"/>
+    <path d="M366 636 Q380 649 394 636" fill="none" stroke="#2C3E50" stroke-width="3" stroke-linecap="round"/>
+
+    <!-- Cute Cloud/Star Plushie tucked under left arm -->
+    <path d="M274 795 C258 795 252 778 264 768 C266 752 290 748 302 762 C318 756 332 774 322 790 C328 804 312 814 296 808 C288 814 274 808 274 795 Z" fill="#FFFFFF" stroke="#64748B" stroke-width="2.2"/>
+    <circle cx="284" cy="782" r="2.6" fill="#1E293B"/>
+    <circle cx="300" cy="782" r="2.6" fill="#1E293B"/>
+    <path d="M289 790 Q292 794 295 790" fill="none" stroke="#E07A5F" stroke-width="2" stroke-linecap="round"/>
+
+    <!-- Kid Arms Tracing Breathing Maze in Lap -->
+    <path d="M312 722 Q325 785 348 825" fill="none" stroke="#D99B26" stroke-width="24" stroke-linecap="round"/>
+    <path d="M448 722 Q435 785 415 822" fill="none" stroke="#D99B26" stroke-width="24" stroke-linecap="round"/>
+
+    <!-- Open EQ Workbook in Front of Kid -->
+    <g transform="translate(275, 835)">
+      <polygon points="15,8 110,14 102,110 0,102" fill="#FFFDF7" stroke="#2C3E50" stroke-width="2.3"/>
+      <polygon points="110,14 210,8 222,102 102,110" fill="#FBF6EA" stroke="#2C3E50" stroke-width="2.3"/>
+      <!-- Infinity Breathing Loop on Left Page -->
+      <path d="M28 58 C28 36 58 36 58 58 C58 80 88 80 88 58 C88 36 58 36 58 58 C58 80 28 80 28 58 Z" fill="none" stroke="#3D8B7D" stroke-width="3.5"/>
+      <!-- Mood Thermometer & Heart on Right Page -->
+      <rect x="132" y="28" width="14" height="58" rx="7" fill="#E07A5F" stroke="#2C3E50" stroke-width="1.8"/>
+      <path d="M178 46 C173 36 158 38 160 50 C162 60 178 70 178 70 C178 70 194 60 196 50 C198 38 183 36 178 46 Z" fill="#8E5572" stroke="#2C3E50" stroke-width="1.8"/>
+    </g>
+    <circle cx="348" cy="828" r="13" fill="#F5CBA7" stroke="#2C3E50" stroke-width="2"/>
+    <circle cx="415" cy="826" r="13" fill="#F5CBA7" stroke="#2C3E50" stroke-width="2"/>
+  </g>
+
+  <!-- Toast Plate Prop on Right Edge (Funny Nod to "Toast Cut Wrong"!) & Smiling Parent with Hot Tea -->
+  <g transform="translate(565, 650)" filter="url(#wc-edge)">
+    <!-- Cozy Parent Sitting Calmly with Book & Tea -->
+    <path d="M35 190 C42 115 72 92 110 92 C148 92 178 115 185 190 Z" fill="url(#blanketSage)" stroke="#2F403D" stroke-width="2.4"/>
+    <rect x="99" y="76" width="22" height="22" rx="8" fill="#F8D5B8"/>
+    <circle cx="110" cy="58" r="33" fill="#F8D5B8" stroke="#3D312A" stroke-width="2.2"/>
+    <path d="M77 60 C76 28 98 18 114 20 C134 22 144 40 140 62 C128 42 92 42 77 60 Z" fill="#5A3928" stroke="#3D312A" stroke-width="2"/>
+    <path d="M94 58 Q100 63 106 58" fill="none" stroke="#3D312A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M115 58 Q121 63 127 58" fill="none" stroke="#3D312A" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M103 72 Q110 78 118 72" fill="none" stroke="#3D312A" stroke-width="2.2" stroke-linecap="round"/>
+    <!-- Steaming Mug -->
+    <rect x="92" y="138" width="36" height="36" rx="7" fill="#E07A5F" stroke="#2C3E50" stroke-width="2"/>
+    <path d="M128 146 C138 146 138 164 128 164" fill="none" stroke="#2C3E50" stroke-width="3.2" stroke-linecap="round"/>
+    <path d="M104 130 C98 118 105 108 96 98" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+    <path d="M116 130 C122 118 117 108 126 98" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round" opacity="0.88"/>
+
+    <!-- Tiny Plate with Triangle Toast on Floor Nearby (Easter egg!) -->
+    <g transform="translate(85, 220)">
+      <ellipse cx="42" cy="24" rx="40" ry="15" fill="#FFFFFF" stroke="#64748B" stroke-width="2"/>
+      <polygon points="18,22 44,6 44,24" fill="#E8B97E" stroke="#784B2A" stroke-width="1.8"/>
+      <polygon points="48,24 48,8 68,22" fill="#E8B97E" stroke="#784B2A" stroke-width="1.8"/>
+    </g>
+  </g>
+
+  <!-- Floating Heart & Star Sparkles -->
+  <g filter="url(#wc-edge)">
+    <polygon points="180,585 187,600 203,602 191,613 194,629 180,621 166,629 169,613 157,602 173,600" fill="#E9B44C" stroke="#3D312A" stroke-width="1.5"/>
+    <polygon points="625,525 631,537 644,539 634,548 637,561 625,554 613,561 616,548 606,539 619,537" fill="#9B89B3" stroke="#3D312A" stroke-width="1.5"/>
+    <path d="M270 540 C265 530 250 532 252 544 C254 554 270 564 270 564 C270 564 286 554 288 544 C290 532 275 530 270 540 Z" fill="#E07A5F" opacity="0.85" stroke="#2C3E50" stroke-width="1.5"/>
+  </g>
+</svg>
+
+<script>
+const canvas = document.getElementById('wc');
+const ctx = canvas.getContext('2d');
+let seed = 7713;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+ctx.fillStyle = '#FDF8F3';
+ctx.fillRect(0, 0, 850, 1100);
+
+function drawBloom(x, y, r, rgbaCenter, rgbaEdge) {
+  ctx.save();
+  ctx.beginPath();
+  const steps = 44;
+  for (let i = 0; i <= steps; i++) {
+    const ang = (i / steps) * Math.PI * 2;
+    const rad = r * (0.8 + rand() * 0.36);
+    const px = x + Math.cos(ang) * rad;
+    const py = y + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.12);
+  grad.addColorStop(0, rgbaCenter);
+  grad.addColorStop(0.75, rgbaEdge);
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+}
+
+drawBloom(180, 150, 260, 'rgba(155, 137, 179, 0.14)', 'rgba(155, 137, 179, 0.04)');
+drawBloom(680, 160, 280, 'rgba(224, 122, 95, 0.12)', 'rgba(233, 180, 76, 0.05)');
+drawBloom(425, 340, 320, 'rgba(118, 171, 158, 0.11)', 'rgba(233, 180, 76, 0.04)');
+drawBloom(130, 740, 240, 'rgba(155, 137, 179, 0.13)', 'rgba(155, 137, 179, 0.03)');
+drawBloom(730, 720, 240, 'rgba(118, 171, 158, 0.14)', 'rgba(224, 122, 95, 0.04)');
+drawBloom(425, 1020, 340, 'rgba(233, 180, 76, 0.15)', 'rgba(224, 122, 95, 0.05)');
+
+const splats = ['rgba(155,137,179,0.34)', 'rgba(118,171,158,0.34)', 'rgba(224,122,95,0.32)', 'rgba(233,180,76,0.38)'];
+for (let i = 0; i < 65; i++) {
+  const sx = rand() * 850;
+  const sy = rand() * 1100;
+  if (sy > 70 && sy < 320 && sx > 140 && sx < 710) continue;
+  const sr = 2 + rand() * 6.5;
+  ctx.fillStyle = splats[i % splats.length];
+  ctx.beginPath();
+  ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+const imgData = ctx.getImageData(0, 0, 850, 1100);
+const d = imgData.data;
+for (let i = 0; i < d.length; i += 4) {
+  const n = (rand() - 0.5) * 10;
+  d[i] = Math.min(255, Math.max(0, d[i] + n));
+  d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+  d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+}
+ctx.putImageData(imgData, 0, 0);
+</script>
+</body>
+</html>

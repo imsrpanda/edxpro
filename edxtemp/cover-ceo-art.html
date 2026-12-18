@@ -1,0 +1,224 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8" />
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    width: 850px;
+    height: 1100px;
+    overflow: hidden;
+    background: #FDFBF5;
+    position: relative;
+  }
+  canvas#wc { position: absolute; inset: 0; width: 850px; height: 1100px; }
+  svg#scene { position: absolute; inset: 0; width: 850px; height: 1100px; }
+</style>
+</head>
+<body>
+<canvas id="wc" width="850" height="1100"></canvas>
+<svg id="scene" viewBox="0 0 850 1100" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <filter id="wc-edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="4" seed="27" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="4.2" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <radialGradient id="sunnySky" cx="50%" cy="28%" r="58%">
+      <stop offset="0%" stop-color="#FFF0C2" stop-opacity="0.78"/>
+      <stop offset="55%" stop-color="#D7EFE7" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#FDFBF5" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="woodStand" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#E7BA87"/>
+      <stop offset="100%" stop-color="#C6874E"/>
+    </linearGradient>
+    <linearGradient id="lawnWash" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#B8D8BA"/>
+      <stop offset="100%" stop-color="#8EB897"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="850" height="1100" fill="url(#sunnySky)" />
+
+  <!-- Top Corner Botanical Greenery & Gold Stars -->
+  <g filter="url(#wc-edge)" opacity="0.72">
+    <path d="M-10 35 Q68 48 96 98 Q46 95 -10 35 Z" fill="#3D8B7D"/>
+    <path d="M-10 85 Q50 105 68 152 Q22 140 -10 85 Z" fill="#E9B44C" opacity="0.75"/>
+    <path d="M860 35 Q785 48 756 98 Q806 95 860 35 Z" fill="#3D8B7D"/>
+    <path d="M860 85 Q798 105 780 152 Q826 140 860 85 Z" fill="#E9B44C" opacity="0.75"/>
+  </g>
+
+  <!-- Soft Watercolor Meadow Lawn -->
+  <g filter="url(#wc-edge)">
+    <ellipse cx="425" cy="960" rx="440" ry="160" fill="url(#lawnWash)" opacity="0.65"/>
+  </g>
+
+  <!-- Relaxed Parent in Lawn Chair Reading Book & Sipping Coffee (Background Right) -->
+  <g transform="translate(565, 535)" filter="url(#wc-edge)" opacity="0.9">
+    <!-- Lawn chair frame -->
+    <path d="M25 140 L185 140 L205 245 M45 140 L25 245 M25 140 L10 60" fill="none" stroke="#64748B" stroke-width="5" stroke-linecap="round"/>
+    <path d="M16 68 L175 138 L42 150 Z" fill="#E07A5F" opacity="0.85" stroke="#2C3E50" stroke-width="2"/>
+    <!-- Parent Torso -->
+    <path d="M52 135 C58 88 85 78 110 78 C135 78 155 95 158 135 Z" fill="#4A90E2" stroke="#1E293B" stroke-width="2.2"/>
+    <rect x="99" y="64" width="18" height="18" rx="7" fill="#F6D0B1"/>
+    <circle cx="108" cy="44" r="28" fill="#F6D0B1" stroke="#2C3E50" stroke-width="2.2"/>
+    <path d="M80 46 C78 18 98 10 114 12 C132 14 138 30 135 48 C124 30 94 30 80 46 Z" fill="#5A3928" stroke="#2C3E50" stroke-width="2"/>
+    <!-- Sunglasses / happy chill smile -->
+    <rect x="88" y="36" width="16" height="9" rx="3" fill="#1E293B"/>
+    <rect x="110" y="36" width="16" height="9" rx="3" fill="#1E293B"/>
+    <line x1="104" y1="40" x2="110" y2="40" stroke="#1E293B" stroke-width="2"/>
+    <path d="M100 56 Q108 62 116 56" fill="none" stroke="#2C3E50" stroke-width="2" stroke-linecap="round"/>
+    <!-- Open Magazine / Hot Coffee -->
+    <rect x="118" y="96" width="28" height="28" rx="5" fill="#FFFDF7" stroke="#2C3E50" stroke-width="1.8"/>
+    <rect x="52" y="102" width="24" height="26" rx="5" fill="#E9B44C" stroke="#2C3E50" stroke-width="1.8"/>
+  </g>
+
+  <!-- Confident Little CEO Kid Behind Wooden Lemonade & Startup Stand -->
+  <g transform="translate(0, 20)" filter="url(#wc-edge)">
+    <!-- Stand Roof Canopy & Poles -->
+    <rect x="128" y="455" width="14" height="295" fill="#D7A16D" stroke="#3D2B1F" stroke-width="2.2"/>
+    <rect x="498" y="455" width="14" height="295" fill="#D7A16D" stroke="#3D2B1F" stroke-width="2.2"/>
+    <!-- Striped Watercolor Awning -->
+    <path d="M102 465 L538 465 L515 405 L125 405 Z" fill="#FFFDF7" stroke="#1E293B" stroke-width="2.6"/>
+    <path d="M150 405 L136 465 L196 465 L206 405 Z" fill="#E07A5F"/>
+    <path d="M262 405 L256 465 L316 465 L318 405 Z" fill="#E9B44C"/>
+    <path d="M374 405 L376 465 L436 465 L430 405 Z" fill="#3D8B7D"/>
+    <path d="M486 405 L496 465 L538 465 L515 405 Z" fill="#E07A5F"/>
+
+    <!-- Little CEO Kid Standing Proudly Behind Counter -->
+    <path d="M250 755 C262 645 292 612 325 612 C358 612 388 645 400 755 Z" fill="#3D8B7D" stroke="#1E293B" stroke-width="2.5"/>
+    <!-- Tiny CEO Bowtie & Vest Collar -->
+    <polygon points="325,628 310,620 310,636" fill="#E9B44C" stroke="#1E293B" stroke-width="1.6"/>
+    <polygon points="325,628 340,620 340,636" fill="#E9B44C" stroke="#1E293B" stroke-width="1.6"/>
+    <circle cx="325" cy="628" r="4" fill="#E07A5F" stroke="#1E293B" stroke-width="1.4"/>
+    <!-- Neck & Head -->
+    <rect x="315" y="596" width="20" height="20" rx="7" fill="#F6CFAF"/>
+    <circle cx="325" cy="554" r="52" fill="#F6CFAF" stroke="#1E293B" stroke-width="2.5"/>
+    <!-- Spiky/Wavy Fun Hair -->
+    <path d="M273 548 C270 496 308 476 346 482 C380 488 386 520 377 550 C362 526 338 518 315 524 C296 516 282 528 273 548 Z" fill="#3E2723" stroke="#1E293B" stroke-width="2.4"/>
+    <!-- Big Round Smart Glasses -->
+    <circle cx="305" cy="554" r="14" fill="#FFFFFF" fill-opacity="0.35" stroke="#1E293B" stroke-width="2.8"/>
+    <circle cx="345" cy="554" r="14" fill="#FFFFFF" fill-opacity="0.35" stroke="#1E293B" stroke-width="2.8"/>
+    <line x1="319" y1="554" x2="331" y2="554" stroke="#1E293B" stroke-width="2.8"/>
+    <circle cx="305" cy="554" r="4.5" fill="#1E293B"/>
+    <circle cx="345" cy="554" r="4.5" fill="#1E293B"/>
+    <path d="M312 577 Q325 588 338 577" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round"/>
+
+    <!-- Kid Arms Holding Clipboard & Gold Coin -->
+    <path d="M262 662 Q245 710 258 742" fill="none" stroke="#2D6A5F" stroke-width="22" stroke-linecap="round"/>
+    <path d="M388 662 Q408 708 395 742" fill="none" stroke="#2D6A5F" stroke-width="22" stroke-linecap="round"/>
+    <circle cx="258" cy="742" r="13" fill="#F6CFAF" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="395" cy="742" r="13" fill="#F6CFAF" stroke="#1E293B" stroke-width="2"/>
+
+    <!-- Wooden Startup Counter -->
+    <rect x="108" y="745" width="424" height="235" rx="10" fill="url(#woodStand)" stroke="#3D2B1F" stroke-width="3"/>
+    <rect x="100" y="735" width="440" height="24" rx="6" fill="#F2C894" stroke="#3D2B1F" stroke-width="2.6"/>
+
+    <!-- Save / Spend / Share Clear Jars on the Counter! -->
+    <g transform="translate(132, 672)">
+      <rect x="0" y="14" width="46" height="50" rx="10" fill="#E0F2FE" fill-opacity="0.82" stroke="#1E293B" stroke-width="2"/>
+      <rect x="6" y="4" width="34" height="10" rx="3" fill="#3D8B7D" stroke="#1E293B" stroke-width="1.8"/>
+      <circle cx="18" cy="48" r="7" fill="#E9B44C" stroke="#1E293B" stroke-width="1.4"/>
+      <circle cx="30" cy="52" r="7" fill="#E9B44C" stroke="#1E293B" stroke-width="1.4"/>
+      <circle cx="24" cy="37" r="7" fill="#E9B44C" stroke="#1E293B" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(188, 682)">
+      <rect x="0" y="14" width="42" height="40" rx="9" fill="#FFF7ED" fill-opacity="0.85" stroke="#1E293B" stroke-width="2"/>
+      <rect x="5" y="4" width="32" height="10" rx="3" fill="#E07A5F" stroke="#1E293B" stroke-width="1.8"/>
+      <circle cx="21" cy="40" r="7" fill="#E9B44C" stroke="#1E293B" stroke-width="1.4"/>
+    </g>
+
+    <!-- Lemonade Pitcher & Cup on Right Side of Counter -->
+    <g transform="translate(432, 666)">
+      <rect x="0" y="12" width="44" height="56" rx="10" fill="#FEF3C7" fill-opacity="0.88" stroke="#1E293B" stroke-width="2"/>
+      <path d="M44 22 C56 22 56 50 44 50" fill="none" stroke="#1E293B" stroke-width="3"/>
+      <rect x="4" y="34" width="36" height="30" rx="6" fill="#FDE047" opacity="0.75"/>
+      <circle cx="22" cy="46" r="7" fill="#FACC15" stroke="#CA8A04" stroke-width="1.4"/>
+    </g>
+    <g transform="translate(492, 696)">
+      <polygon points="2,0 26,0 22,38 6,38" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>
+      <line x1="16" y1="6" x2="24" y2="-12" stroke="#E07A5F" stroke-width="3.5" stroke-linecap="round"/>
+    </g>
+
+    <!-- Front Banner Sign on Counter (NO text—just cute lemon + coin + chart graphic!) -->
+    <rect x="165" y="790" width="310" height="145" rx="14" fill="#FFFDF7" stroke="#1E293B" stroke-width="2.6"/>
+    <!-- Upward growth arrow chart & shiny coin icon on sign -->
+    <polyline points="205,900 250,868 292,882 345,832" fill="none" stroke="#3D8B7D" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+    <polygon points="345,816 355,844 328,834" fill="#3D8B7D"/>
+    <circle cx="410" cy="862" r="32" fill="#E9B44C" stroke="#1E293B" stroke-width="2.4"/>
+    <polygon points="410,842 416,855 430,857 420,866 422,880 410,873 398,880 400,866 390,857 404,855" fill="#FFFDF7" stroke="#1E293B" stroke-width="1.5"/>
+  </g>
+
+  <!-- Floating Gold Coins & Sparkle Stars -->
+  <g filter="url(#wc-edge)">
+    <circle cx="95" cy="560" r="14" fill="#E9B44C" stroke="#1E293B" stroke-width="2"/>
+    <circle cx="575" cy="470" r="12" fill="#E9B44C" stroke="#1E293B" stroke-width="2"/>
+    <polygon points="465,375 472,390 488,392 476,403 479,419 465,411 451,419 454,403 442,392 458,390" fill="#E9B44C" stroke="#1E293B" stroke-width="1.5"/>
+    <polygon points="155,390 160,400 171,402 163,409 165,420 155,414 145,420 147,409 139,402 150,400" fill="#3D8B7D" stroke="#1E293B" stroke-width="1.4"/>
+  </g>
+</svg>
+
+<script>
+const canvas = document.getElementById('wc');
+const ctx = canvas.getContext('2d');
+let seed = 9183;
+function rand() {
+  seed = (seed * 1664525 + 1013904223) >>> 0;
+  return seed / 4294967296;
+}
+ctx.fillStyle = '#FDFBF5';
+ctx.fillRect(0, 0, 850, 1100);
+
+function drawBloom(x, y, r, rgbaCenter, rgbaEdge) {
+  ctx.save();
+  ctx.beginPath();
+  const steps = 44;
+  for (let i = 0; i <= steps; i++) {
+    const ang = (i / steps) * Math.PI * 2;
+    const rad = r * (0.8 + rand() * 0.36);
+    const px = x + Math.cos(ang) * rad;
+    const py = y + Math.sin(ang) * rad;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  const grad = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.12);
+  grad.addColorStop(0, rgbaCenter);
+  grad.addColorStop(0.75, rgbaEdge);
+  grad.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+  ctx.restore();
+}
+
+drawBloom(180, 140, 260, 'rgba(61, 139, 125, 0.12)', 'rgba(61, 139, 125, 0.04)');
+drawBloom(680, 160, 280, 'rgba(233, 180, 76, 0.14)', 'rgba(233, 180, 76, 0.05)');
+drawBloom(425, 330, 320, 'rgba(74, 144, 226, 0.09)', 'rgba(233, 180, 76, 0.04)');
+drawBloom(120, 720, 240, 'rgba(61, 139, 125, 0.13)', 'rgba(61, 139, 125, 0.03)');
+drawBloom(740, 720, 240, 'rgba(224, 122, 95, 0.12)', 'rgba(233, 180, 76, 0.04)');
+drawBloom(425, 1020, 340, 'rgba(142, 184, 151, 0.18)', 'rgba(61, 139, 125, 0.05)');
+
+const splats = ['rgba(61,139,125,0.34)', 'rgba(233,180,76,0.38)', 'rgba(224,122,95,0.30)', 'rgba(74,144,226,0.28)'];
+for (let i = 0; i < 65; i++) {
+  const sx = rand() * 850;
+  const sy = rand() * 1100;
+  if (sy > 70 && sy < 320 && sx > 140 && sx < 710) continue;
+  const sr = 2 + rand() * 6.5;
+  ctx.fillStyle = splats[i % splats.length];
+  ctx.beginPath();
+  ctx.arc(sx, sy, sr, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+const imgData = ctx.getImageData(0, 0, 850, 1100);
+const d = imgData.data;
+for (let i = 0; i < d.length; i += 4) {
+  const n = (rand() - 0.5) * 10;
+  d[i] = Math.min(255, Math.max(0, d[i] + n));
+  d[i + 1] = Math.min(255, Math.max(0, d[i + 1] + n));
+  d[i + 2] = Math.min(255, Math.max(0, d[i + 2] + n));
+}
+ctx.putImageData(imgData, 0, 0);
+</script>
+</body>
+</html>

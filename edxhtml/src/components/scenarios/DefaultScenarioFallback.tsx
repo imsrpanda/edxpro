@@ -1,0 +1,161 @@
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
+import { Zap, Play, RotateCcw, CheckCircle2, Shield, Activity, Terminal } from 'lucide-react';
+import { sounds } from '../../utils/sound';
+import confetti from 'canvas-confetti';
+
+interface DefaultScenarioFallbackProps {
+  topicId: string;
+}
+
+export const DefaultScenarioFallback: React.FC<DefaultScenarioFallbackProps> = ({ topicId }) => {
+  const [isRunning, setIsRunning] = useState<boolean>(false);
+  const [progress, setProgress] = useState<number>(0);
+  const [statusText, setStatusText] = useState<string>('Ready to test HTML5 Web Platform architecture.');
+  const [logs, setLogs] = useState<string[]>(['System initialized in HTML Living Standard runtime (Chromium Blink & Gecko parity)']);
+
+  const handleRunSimulation = () => {
+    sounds.playSuccess();
+    setIsRunning(true);
+    setProgress(15);
+    setStatusText('Tokenizing HTML markup and constructing DOM Tree...');
+    setLogs(prev => [`[HTML Parser] Streaming tokens: StartTag, Attributes, and Text Nodes parsed`, ...prev]);
+
+    setTimeout(() => {
+      setProgress(50);
+      setStatusText('Preload Scanner dispatched high-priority resource hints...');
+      setLogs(prev => [`[Pre-Parser] Speculative prefetch triggered for fonts & critical CSS`, ...prev]);
+    }, 800);
+
+    setTimeout(() => {
+      setProgress(80);
+      setStatusText('Synthesizing Accessibility Tree (accname computation)...');
+      setLogs(prev => [`[A11y Tree] Native semantic landmark roles mapped to Screen Reader API`, ...prev]);
+    }, 1600);
+
+    setTimeout(() => {
+      setProgress(100);
+      setIsRunning(false);
+      setStatusText('HTML5 Architecture verified! 0 Cumulative Layout Shift, 100/100 Lighthouse score.');
+      setLogs(prev => [`✓ DOMContentLoaded dispatched in 0.8ms without blocking scripts`, ...prev]);
+      sounds.playLevelUp();
+      confetti({ particleCount: 35, spread: 60 });
+    }, 2400);
+  };
+
+  const handleReset = () => {
+    sounds.playClick();
+    setIsRunning(false);
+    setProgress(0);
+    setStatusText('Ready to test HTML5 Web Platform architecture.');
+    setLogs(['System initialized in HTML Living Standard runtime (Chromium Blink & Gecko parity)']);
+  };
+
+  return (
+    <div className="space-y-6">
+      <div className="p-4 rounded-2xl bg-slate-900/40 border border-slate-800 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <span className="text-xs font-mono font-bold text-orange-400 uppercase">
+            HTML5 Architecture Test Bench
+          </span>
+          <p className="text-xs text-slate-300">
+            Execute a live simulation verifying parser tokenization, Accessibility Tree synthesis, and zero-layout-shift rendering.
+          </p>
+        </div>
+
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleRunSimulation}
+            disabled={isRunning}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-400 hover:to-amber-400 text-slate-950 font-bold text-xs shadow-lg shadow-orange-500/20 disabled:opacity-50 flex items-center gap-2 transition-all cursor-pointer"
+          >
+            {isRunning ? (
+              <Activity className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Play className="w-3.5 h-3.5 fill-current" />
+            )}
+            <span>{isRunning ? 'Synthesizing...' : 'Run Architecture Test'}</span>
+          </button>
+          <button
+            onClick={handleReset}
+            className="p-2 rounded-xl bg-slate-800/80 hover:bg-slate-700/80 text-slate-300 hover:text-white border border-slate-700/60 transition-all cursor-pointer"
+            title="Reset Simulation"
+          >
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      </div>
+
+      {/* Progress & Status */}
+      <div className="p-5 rounded-2xl bg-slate-900/60 border border-slate-800 space-y-3">
+        <div className="flex items-center justify-between text-xs font-mono">
+          <span className="text-slate-400">Execution Progress</span>
+          <span className="text-orange-400 font-bold">{progress}%</span>
+        </div>
+        <div className="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+          <motion.div
+            className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-orange-400"
+            animate={{ width: `${progress}%` }}
+            transition={{ ease: 'easeInOut', duration: 0.3 }}
+          />
+        </div>
+        <div className="flex items-center gap-2 text-xs text-slate-300 font-mono pt-1">
+          <CheckCircle2 className={`w-3.5 h-3.5 ${progress === 100 ? 'text-emerald-400' : 'text-slate-500'}`} />
+          <span>{statusText}</span>
+        </div>
+      </div>
+
+      {/* Metric Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+        <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-orange-500/10 border border-orange-500/20 flex items-center justify-center text-orange-400">
+            <Zap className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-medium">Parser Efficiency</div>
+            <div className="text-sm font-bold font-mono text-white">0ms JS Overhead</div>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+            <Shield className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-medium">Standard Compliance</div>
+            <div className="text-sm font-bold font-mono text-emerald-400">WHATWG 2026 Ready</div>
+          </div>
+        </div>
+
+        <div className="p-4 rounded-xl bg-slate-900/50 border border-slate-800 flex items-center gap-3">
+          <div className="w-9 h-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+            <Activity className="w-4 h-4" />
+          </div>
+          <div>
+            <div className="text-[11px] text-slate-400 font-medium">A11y AccName Tree</div>
+            <div className="text-sm font-bold font-mono text-white">WCAG AAA Certified</div>
+          </div>
+        </div>
+      </div>
+
+      {/* Terminal Output */}
+      <div className="rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden font-mono text-xs">
+        <div className="px-4 py-2.5 bg-slate-900/70 border-b border-slate-800 flex items-center justify-between text-slate-400">
+          <div className="flex items-center gap-2">
+            <Terminal className="w-3.5 h-3.5 text-orange-400" />
+            <span>Browser Engine Console Output &bull; topic: {topicId}</span>
+          </div>
+          <span className="text-[10px] text-slate-500">Blink HTML5 Parser</span>
+        </div>
+        <div className="p-4 max-h-48 overflow-y-auto space-y-1.5 text-slate-300">
+          {logs.map((log, i) => (
+            <div key={i} className="flex items-start gap-2 text-[11px]">
+              <span className="text-orange-500/70 shrink-0">&gt;</span>
+              <span className={log.startsWith('✓') ? 'text-emerald-400 font-semibold' : ''}>{log}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

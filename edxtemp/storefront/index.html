@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>60-Day Screen-Free Kids Workbooks (English + Hindi) | Little Minds Studio</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://checkout.razorpay.com/v1/checkout.js" defer></script>
+</head>
+<body>
+  <div class="top-ribbon">
+    🇮🇳 Bilingual Launch Offer: <span>Any 1 Pair (EN + HI) ₹199</span> • <span>All 3 Pairs (6 Books / 402 Pages) ₹249</span> — Instant PDF Download!
+  </div>
+
+  <header class="container site-nav">
+    <div class="brand-logo">
+      <img src="assets/mascot-brain-coffee.jpg" alt="Little Minds Studio" />
+      <span>Little Minds Studio</span>
+    </div>
+    <nav class="nav-links">
+      <a href="#matcher">Pick Your Book</a>
+      <a href="#preview">Peek Inside</a>
+      <a href="#pricing">Bundle Offer</a>
+      <a href="#faq">FAQ</a>
+      <a href="#pricing" class="nav-cta">Get All 6 Books • ₹249</a>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- HERO -->
+    <section class="hero">
+      <div>
+        <div class="hero-badge">🔥 100% Screen-Free • Ages 5–9 • English + हिंदी Included</div>
+        <h1>Drink Your Coffee Hot. Stop <em>Toast-Cut</em> Tantrums. Raise a Little CEO.</h1>
+        <p class="hero-sub">
+          3 research-backed, hand-illustrated 60-day printable activity workbooks—delivered in <strong>both English and Hindi</strong>—designed to replace iPad battles with 15 minutes of daily focus, calm, and real-world confidence.
+        </p>
+        <div class="hero-ctas">
+          <button class="btn-primary" onclick="openCheckout('mega-bundle-all-3')">
+            Get All 3 Pairs (6 Books) — ₹249
+          </button>
+          <button class="btn-secondary" onclick="document.getElementById('preview').scrollIntoView({behavior:'smooth'})">
+            👀 Peek Inside Pages
+          </button>
+        </div>
+        <div class="trust-pills">
+          <span>✅ Instant UPI / GPay / Card</span>
+          <span>✅ Print Unlimited Times</span>
+          <span>✅ Answer Keys + Certificates</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="cover-card c-left">
+          <img src="assets/cover-eq-watercolor.png" alt="Book 2 Cover" />
+          <div class="cover-cap">Book 2: EQ &amp; Calm (EN+HI)</div>
+        </div>
+        <div class="cover-card c-center">
+          <img src="assets/cover-watercolor.png" alt="Book 1 Cover" />
+          <div class="cover-cap">Book 1: Brain Gains (EN+HI)</div>
+        </div>
+        <div class="cover-card c-right">
+          <img src="assets/cover-ceo-watercolor.png" alt="Book 3 Cover" />
+          <div class="cover-cap">Book 3: Little CEO (EN+HI)</div>
+        </div>
+        <div class="floating-price-tag">All 6 PDFs = ₹249 Only!</div>
+      </div>
+    </section>
+
+    <!-- INTERACTIVE PAIN-POINT MATCHER -->
+    <section id="matcher" class="section">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Find Your Instant Sanity Match</div>
+        <h2>What Is Your Biggest Daily Parenting Battle?</h2>
+        <p>Tap one below to see which bilingual workbook pair solves it—or grab all 3 for just ₹50 more.</p>
+      </div>
+
+      <div class="matcher-grid">
+        <button class="pain-btn active" onclick="selectPain('coffee', this)">
+          <span class="pain-emoji">☕📱</span>
+          <strong>“I just want 15 mins without the iPad!”</strong>
+          <span>Boredom, constant interruptions &amp; cold morning coffee.</span>
+        </button>
+        <button class="pain-btn" onclick="selectPain('meltdown', this)">
+          <span class="pain-emoji">🍞😭</span>
+          <strong>“Meltdowns over tiny things &amp; bedtime tears!”</strong>
+          <span>Screaming over wrong-cut toast, giving up easily &amp; night fears.</span>
+        </button>
+        <button class="pain-btn" onclick="selectPain('ceo', this)">
+          <span class="pain-emoji">🪙🎒</span>
+          <strong>“Schools teach tests, not money or manners!”</strong>
+          <span>Impulse toy begging, messy bags &amp; zero savings sense.</span>
+        </button>
+        <button class="pain-btn" onclick="selectPain('all', this)">
+          <span class="pain-emoji">🏆🚀</span>
+          <strong>“Honestly? All three! Give me the full system.”</strong>
+          <span>180 days of brain, calm &amp; money growth (402 pages).</span>
+        </button>
+      </div>
+
+      <div id="matcher-result" class="matcher-result">
+        <div>
+          <strong id="match-title">Recommended: Book 1 Pair — 60 Days of Brain Gains (EN + HI)</strong>
+          <div id="match-desc" style="font-size:13.5px;color:#334155;">10 puzzle engines (mazes, ciphers, Stroop traps, memory trays) engineered for independent morning focus.</div>
+        </div>
+        <button id="match-btn" class="btn-primary" style="padding:10px 18px;font-size:14px;" onclick="openCheckout('pair-brain-gains')">Unlock This Pair • ₹199</button>
+      </div>
+    </section>
+
+    <!-- FLIP INSIDE PREVIEWER -->
+    <section id="preview" class="section">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Zero Guesswork • Real Rendered Pages</div>
+        <h2>Flip Inside the Workbooks (English &amp; हिंदी)</h2>
+        <p>Switch between all 3 books and toggle English / Hindi to see the exact printable quality.</p>
+      </div>
+
+      <div class="preview-box">
+        <div class="preview-controls">
+          <div class="tab-group">
+            <button class="tab-btn active" onclick="setPreviewBook('b1', this)">Book 1: Brain Gains</button>
+            <button class="tab-btn" onclick="setPreviewBook('b2', this)">Book 2: Big-Feelings Taming</button>
+            <button class="tab-btn" onclick="setPreviewBook('b3', this)">Book 3: Little CEO</button>
+          </div>
+          <div class="tab-group">
+            <button class="tab-btn active" id="lang-en-btn" onclick="setPreviewLang('en')">English Page</button>
+            <button class="tab-btn" id="lang-hi-btn" onclick="setPreviewLang('hi')">हिंदी (Hindi) Page</button>
+          </div>
+        </div>
+
+        <div class="preview-stage">
+          <div class="preview-info">
+            <h3 id="prev-title">60 Days of Brain Gains</h3>
+            <p id="prev-sub">So You Can Drink Your Coffee Hot — 67 US Letter pages each in English &amp; Hindi.</p>
+            <ul class="preview-bullets" id="prev-bullets">
+              <li>✅ 2-Page Parent Field Guide (Prefrontal Cortex science)</li>
+              <li>✅ 60-Day Hot Coffee &amp; Brain Gains Visual Tracker</li>
+              <li>✅ 60 Unique Missions + Sketchpad + Bonus Code</li>
+              <li>✅ Complete Answer Key + Graduation Certificate</li>
+            </ul>
+            <button class="btn-primary" onclick="openCheckout('mega-bundle-all-3')">Get All 6 Books for ₹249 →</button>
+          </div>
+          <div class="preview-page-frame">
+            <img id="prev-img" src="assets/samples/b1-en.png" alt="Sample Page Preview" />
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PRICING -->
+    <section id="pricing" class="section">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Simple Bilingual Pricing</div>
+        <h2>Choose 1 Pair (₹199) or All 3 Pairs (₹249)</h2>
+        <p>Every purchase includes <strong>both the English PDF and Hindi PDF</strong>, delivered immediately after UPI/Card checkout.</p>
+      </div>
+
+      <div class="pricing-grid">
+        <div class="price-card">
+          <div>
+            <img src="assets/mascot-brain-coffee.jpg" class="price-thumb" alt="Brain Gains" />
+            <h3>Book 1 Pair: Brain Gains</h3>
+            <div class="price-lang">English + हिंदी (2 PDFs • 134 Pages)</div>
+            <div class="price-num"><s>₹399</s>₹199</div>
+            <ul class="price-features">
+              <li>✓ 60 Days Logic, Mazes &amp; Ciphers</li>
+              <li>✓ Stroop &amp; Working-Memory Traps</li>
+              <li>✓ Parent Guide, Tracker &amp; Answer Key</li>
+            </ul>
+          </div>
+          <button class="btn-buy" onclick="openCheckout('pair-brain-gains')">Buy Book 1 Pair • ₹199</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <img src="assets/mascot-eq-cloud.jpg" class="price-thumb" alt="Big Feelings" />
+            <h3>Book 2 Pair: EQ &amp; Calm</h3>
+            <div class="price-lang">English + हिंदी (2 PDFs • 134 Pages)</div>
+            <div class="price-num"><s>₹399</s>₹199</div>
+            <ul class="price-features">
+              <li>✓ Mood Thermometers &amp; Breath Mazes</li>
+              <li>✓ “Power of YET” Confidence Flips</li>
+              <li>✓ Bedtime Worry-Monster Shrinkers</li>
+            </ul>
+          </div>
+          <button class="btn-buy" onclick="openCheckout('pair-big-feelings')">Buy Book 2 Pair • ₹199</button>
+        </div>
+
+        <div class="price-card">
+          <div>
+            <img src="assets/mascot-ceo-piggy.jpg" class="price-thumb" alt="Little CEO" />
+            <h3>Book 3 Pair: Little CEO</h3>
+            <div class="price-lang">English + हिंदी (2 PDFs • 134 Pages)</div>
+            <div class="price-num"><s>₹399</s>₹199</div>
+            <ul class="price-features">
+              <li>✓ 3-Jar Money (Save / Spend / Share)</li>
+              <li>✓ Grocery Budgets &amp; Profit Math (₹)</li>
+              <li>✓ Habits, Manners &amp; Safety Drills</li>
+            </ul>
+          </div>
+          <button class="btn-buy" onclick="openCheckout('pair-little-ceo')">Buy Book 3 Pair • ₹199</button>
+        </div>
+
+        <div class="price-card featured">
+          <div class="best-ribbon">🔥 BEST VALUE • SAVE ₹348 (ONLY ₹50 MORE!)</div>
+          <div>
+            <img src="assets/cover-watercolor.png" class="price-thumb" style="border-radius:8px;" alt="Mega Bundle" />
+            <h3>ALL 3 PAIRS MEGA BUNDLE</h3>
+            <div class="price-lang">All 6 Workbooks (EN + HI • 402 Pages!)</div>
+            <div class="price-num"><s>₹597</s>₹249</div>
+            <ul class="price-features">
+              <li>✓ Book 1 (EN + HI) — Brain Gains</li>
+              <li>✓ Book 2 (EN + HI) — Big-Feelings Taming</li>
+              <li>✓ Book 3 (EN + HI) — Little CEO Training</li>
+              <li>✓ 180 Unique Days + 6 Certificates!</li>
+            </ul>
+          </div>
+          <button class="btn-buy" onclick="openCheckout('mega-bundle-all-3')">Get All 6 Books • ₹249</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section id="faq" class="section">
+      <div class="sec-head">
+        <div class="sec-eyebrow">Quick Answers</div>
+        <h2>Frequently Asked Questions</h2>
+      </div>
+      <div class="faq-grid">
+        <div class="faq-item">
+          <h4>How do I receive the PDFs after paying?</h4>
+          <p>Right after your UPI / GPay / Card payment succeeds, our Supabase backend verifies your payment and unlocks your instant signed PDF download buttons right on screen (valid 24 hours, plus saved to your order email).</p>
+        </div>
+        <div class="faq-item">
+          <h4>Do I get BOTH English and Hindi in one purchase?</h4>
+          <p>Yes! A ₹199 single pair includes both the English and Hindi PDFs for that book. The ₹249 Mega Bundle includes all 6 PDFs (Books 1, 2, and 3 in both languages).</p>
+        </div>
+        <div class="faq-item">
+          <h4>Can I print pages multiple times for siblings?</h4>
+          <p>Yes! Once downloaded, print as many copies as you like for your household—print one sheet a morning or bind a whole month at your local print shop.</p>
+        </div>
+        <div class="faq-item">
+          <h4>What age group works best?</h4>
+          <p>Designed specifically for ages 5–9, with 4 progressive difficulty phases so younger kids start confident and older kids stay challenged.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- SITE FOOTER & RAZORPAY COMPLIANCE POLICIES -->
+    <footer class="site-footer">
+      <div class="footer-brand">
+        <strong>Little Minds Studio</strong> • Digital Educational Workbooks • Support: <a href="mailto:admin@books.edxpro.in">admin@books.edxpro.in</a>
+      </div>
+      <div class="footer-links">
+        <button type="button" onclick="openPolicy('about')">About Us</button>
+        <button type="button" onclick="openPolicy('contact')">Contact Us</button>
+        <button type="button" onclick="openPolicy('privacy')">Privacy Policy</button>
+        <button type="button" onclick="openPolicy('terms')">Terms &amp; Conditions</button>
+        <button type="button" onclick="openPolicy('refund')">Refund &amp; Cancellation Policy</button>
+      </div>
+      <p class="footer-copy">© 2026 Little Minds Studio (books.edxpro.in). All prices in INR (₹199 / ₹249). Instant digital PDF delivery.</p>
+    </footer>
+  </main>
+
+  <!-- LEGAL / POLICY MODAL (Also readable by automated compliance crawlers) -->
+  <div id="policy-modal" class="modal-backdrop">
+    <div class="modal-card" style="max-width:560px;">
+      <button class="modal-close" onclick="closePolicy()">✕</button>
+      <div id="policy-body" class="policy-content">
+        <div id="pol-about" class="pol-sec">
+          <h3>About Us</h3>
+          <p><strong>Little Minds Studio</strong> (books.edxpro.in) creates original, research-backed, screen-free printable PDF activity workbooks for children ages 5–9 in English and Hindi—helping families build cognitive focus, emotional intelligence, and real-world life skills.</p>
+        </div>
+        <div id="pol-contact" class="pol-sec">
+          <h3>Contact Us</h3>
+          <p>Have a question about an order or PDF download? Reach our support team anytime:</p>
+          <p><strong>Brand:</strong> Little Minds Studio<br/><strong>Website:</strong> https://books.edxpro.in<br/><strong>Email:</strong> admin@books.edxpro.in<br/><strong>Response Time:</strong> Within 24 business hours</p>
+        </div>
+        <div id="pol-privacy" class="pol-sec">
+          <h3>Privacy Policy</h3>
+          <p>We collect only your name, email address, and phone number strictly to process your order via Razorpay, verify payments, and deliver your digital PDF download links. Payments are processed securely by Razorpay; we never store card or UPI PIN details. We never sell or rent customer data to third parties.</p>
+        </div>
+        <div id="pol-terms" class="pol-sec">
+          <h3>Terms &amp; Conditions</h3>
+          <p>All workbooks sold on books.edxpro.in (₹199 per bilingual pair, ₹249 for the 3-pair bundle) are digital PDF downloads for personal/household printing only. Redistribution, commercial resale, or public file sharing is prohibited. By completing checkout, you agree to instant digital delivery.</p>
+        </div>
+        <div id="pol-refund" class="pol-sec">
+          <h3>Cancellation &amp; Refund Policy</h3>
+          <p>Because our workbooks are instant downloadable digital PDF files, orders cannot be cancelled or refunded once PDF download links have been unlocked. However, if you experience a duplicate payment, technical download failure, or debited payment without link delivery, email <strong>admin@books.edxpro.in</strong> with your payment ID within 7 days for an immediate link re-issue or full refund (processed to original payment method within 5–7 business days).</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHECKOUT MODAL -->
+  <div id="checkout-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <button class="modal-close" onclick="closeCheckout()">✕</button>
+      <div id="checkout-step-form">
+        <div class="sec-eyebrow">Secure Instant Checkout</div>
+        <h3 style="font-family:Georgia,serif;font-size:22px;">Complete Your Order</h3>
+
+        <div class="order-summary-pill">
+          <div>
+            <strong id="co-title" style="font-size:14px;display:block;">Product</strong>
+            <span id="co-sub" style="font-size:12px;color:#64748B;">Subtitle</span>
+          </div>
+          <strong id="co-price" style="font-size:22px;color:#E07A5F;">₹249</strong>
+        </div>
+
+        <div id="upsell-box" class="upsell-nudge" style="display:none;">
+          <span><strong>Wait!</strong> Add BOTH other bilingual pairs (4 extra books!) for just <strong>+₹50</strong>!</span>
+          <button type="button" onclick="switchToBundle()">Upgrade to ₹249</button>
+        </div>
+
+        <form id="checkout-form" onsubmit="handleCheckoutSubmit(event)">
+          <div class="form-group">
+            <label for="buyer-name">Parent Full Name</label>
+            <input id="buyer-name" type="text" required placeholder="e.g. Priya Sharma" />
+          </div>
+          <div class="form-group">
+            <label for="buyer-email">Email (for order receipt &amp; backup links)</label>
+            <input id="buyer-email" type="email" required placeholder="e.g. priya@example.com" />
+          </div>
+          <div class="form-group">
+            <label for="buyer-phone">WhatsApp / Phone Number</label>
+            <input id="buyer-phone" type="tel" required pattern="[0-9+\-\s]{10,15}" placeholder="e.g. 9876543210" />
+          </div>
+          <button type="submit" id="pay-submit-btn" class="btn-primary" style="width:100%;">
+            Pay Safely via UPI / Card • ₹249
+          </button>
+        </form>
+        <div id="demo-badge" class="demo-notice" style="display:none;">
+          <strong>Local Demo Mode:</strong> Add your <code>SUPABASE_URL</code> &amp; <code>SUPABASE_ANON_KEY</code> in <code>config.js</code> to process live Razorpay UPI payments and serve private Storage PDFs.
+        </div>
+      </div>
+
+      <div id="checkout-step-success" style="display:none;">
+        <div class="sec-eyebrow" style="color:#2D7A6E;">Payment Verified • Instant Delivery</div>
+        <h3 style="font-family:Georgia,serif;font-size:22px;margin-bottom:6px;">🎉 Your Workbooks Are Ready!</h3>
+        <p id="success-sub" style="font-size:13px;color:#526071;">Click any button below to download your printable PDFs:</p>
+        <div id="download-links" class="download-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sticky-bar">
+    <div><strong>All 3 Bilingual Pairs (6 Books)</strong> <span style="color:#E9B44C;">• ₹249 Only</span></div>
+    <button onclick="openCheckout('mega-bundle-all-3')">Download Now • ₹249</button>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

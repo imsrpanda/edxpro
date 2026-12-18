@@ -1,0 +1,64 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import { Topic } from '../types';
+
+interface TopicHeroArtworkProps {
+  topic: Topic;
+}
+
+export const TopicHeroArtwork: React.FC<TopicHeroArtworkProps> = ({ topic }) => {
+  const accent =
+    topic.chapterId === 'ch-llm-foundations'
+      ? '#f59e0b'
+      : topic.chapterId === 'ch-structured-tools'
+      ? '#d946ef'
+      : topic.chapterId === 'ch-prompt-context'
+      ? '#8b5cf6'
+      : topic.chapterId === 'ch-evals'
+      ? '#06b6d4'
+      : '#10b981';
+
+  return (
+    <div className="relative h-36 sm:h-44 rounded-2xl overflow-hidden border border-slate-800/80 bg-[#06040c] flex items-center justify-between px-6">
+      <div
+        className="absolute inset-0 opacity-20"
+        style={{
+          backgroundImage: `radial-gradient(circle at 85% 40%, ${accent}, transparent 55%)`
+        }}
+      />
+      <div className="relative z-10 max-w-lg">
+        <div className="inline-flex items-center gap-2 px-2.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/70 text-[11px] font-mono text-slate-300 mb-2">
+          <span className="w-2 h-2 rounded-full animate-pulse" style={{ backgroundColor: accent }} />
+          <span>llm://edxllm/{topic.id}</span>
+        </div>
+        <p className="text-xs sm:text-sm text-slate-300 line-clamp-2">
+          {topic.realWorldScenarioTitle}: {topic.realWorldScenarioDescription}
+        </p>
+      </div>
+
+      <motion.svg
+        viewBox="0 0 120 120"
+        className="hidden sm:block w-28 h-28 relative z-10 shrink-0"
+        initial={{ opacity: 0.7, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.5 }}
+      >
+        <circle cx="60" cy="60" r="46" fill="none" stroke={accent} strokeOpacity="0.25" strokeWidth="2" />
+        <motion.circle
+          cx="60"
+          cy="60"
+          r="35"
+          fill="none"
+          stroke={accent}
+          strokeWidth="2"
+          strokeDasharray="6 6"
+          animate={{ rotate: 360 }}
+          transition={{ repeat: Infinity, duration: 18, ease: 'linear' }}
+          style={{ originX: '60px', originY: '60px' }}
+        />
+        <circle cx="60" cy="60" r="14" fill="#0f172a" stroke={accent} strokeWidth="2" />
+        <circle cx="60" cy="60" r="4" fill={accent} />
+      </motion.svg>
+    </div>
+  );
+};

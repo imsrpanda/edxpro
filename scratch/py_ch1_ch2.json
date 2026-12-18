@@ -1,0 +1,740 @@
+[
+  {
+    "id": "cpython-architecture-memory",
+    "number": 1,
+    "title": "Python Fundamentals, CPython Architecture & Memory Model",
+    "subtitle": "From syntax and PyObject reference counting to cyclic garbage collection and Python 3.12-3.13 evolution",
+    "description": "Understand what actually happens when CPython executes code: bytecode compilation, the eval loop, PyObject memory anatomy, reference counting, cyclic GC generational tiers, and modern Python 3.12-3.13 syntax.",
+    "level": "Beginner",
+    "iconName": "Cpu",
+    "color": "#facc15",
+    "gradient": "from-yellow-400 to-amber-600",
+    "topics": [
+      {
+        "id": "python-fundamentals-syntax",
+        "title": "Python Fundamentals: Virtual Environments, Syntax & Structural Pattern Matching",
+        "subtitle": "Environment isolation (venv / uv), dynamic typing, control flow and modern match / case",
+        "chapterId": "cpython-architecture-memory",
+        "level": "Beginner",
+        "estimatedMinutes": 20,
+        "summary": "Master modern Python fundamentals from Day 1: Dependency isolation with virtual environments (python -m venv and uv venv), dynamic vs duck typing, primitive and reference allocation, and structural pattern matching (match / case) with destructuring, sequence/mapping patterns, and guards.",
+        "realWorldScenarioTitle": "The Global System Python Corruption & 2,000-Line If-Else Spaghetti",
+        "realWorldScenarioDescription": "A junior developer installed conflicting packages into system /usr/bin/python, breaking OS utilities, while their microservice used a 2,000-line if-elif ladder to parse polymorphic JSON webhook payloads. Adopting 'uv venv' completely isolated project dependencies, and refactoring to structural 'match / case' reduced branching logic to 90 clean, type-guarded lines.",
+        "mentalModelAnalogy": "Think of a Virtual Environment as a sterilized cleanroom bubble for your project's tools—system Python stays untouched. Variables are sticky luggage tags tied to heap objects, and match/case is a multi-lane smart airport conveyor sorting bags by shape and label.",
+        "underTheHoodNotes": [
+          "Virtual environments change sys.prefix while sys.base_prefix remains pointed at the underlying system binary.",
+          "uv venv leverages hardlinks and a Rust engine to create isolated environments in under 10 milliseconds.",
+          "Python is dynamically and strongly typed: Type is attached to the object on the heap, never to the variable name.",
+          "Small integers between -5 and 256 are pre-allocated and cached as singletons in CPython to minimize memory allocations.",
+          "Structural pattern matching (PEP 634 match/case) compiles to dedicated bytecode without fall-through, executing branch dispatch in linear time.",
+          "Indentation is part of the grammar: The tokenizer converts indentation levels into INDENT and DEDENT bytecode tokens."
+        ],
+        "keyTakeaways": [
+          "Always isolate dependencies on Day 1 using 'python -m venv .venv' or 'uv venv'—never install packages into global Python.",
+          "Variables are object references, not memory boxes. Multiple names can point to the exact same object.",
+          "Use structural pattern matching (match / case) with mapping patterns ({'type': ...}) and 'if' guards for clean polymorphic dispatch.",
+          "Small integers (-5 to 256) and interned strings share singleton memory addresses via 'is' identity."
+        ],
+        "codeSample": {
+          "title": "Virtual Environments, Modern Syntax & Structural Pattern Matching (PEP 634)",
+          "description": "Creating virtual environments, core typing, and idiomatic match / case with mapping destructuring.",
+          "language": "python",
+          "code": "# 1. ENVIRONMENT ISOLATION (Run in terminal on Day 1):\n# Standard library:\n#   python -m venv .venv\n#   source .venv/bin/activate  (or .venv\\Scripts\\activate on Windows)\n# Or with ultra-fast uv:\n#   uv venv && source .venv/bin/activate\n\n# 2. STRUCTURAL PATTERN MATCHING (Python 3.10+ Standard)\nfrom typing import Any\n\ndef process_webhook_event(payload: dict[str, Any]) -> str:\n    match payload:\n        # Match dictionary shape with type checks and value guards\n        case {\"event\": \"payment\", \"amount\": float(amt), \"status\": \"completed\"} if amt > 10000.0:\n            return f\"🚨 HIGH-VALUE AUDIT REQUIRED: Processed ${amt:,.2f}\"\n        \n        case {\"event\": \"payment\", \"amount\": float(amt), \"status\": \"completed\"}:\n            return f\"✅ Payment settled: ${amt:,.2f}\"\n            \n        case {\"event\": \"refund\", \"transaction_id\": str(tx_id), \"reason\": reason}:\n            return f\"🔄 Refund initiated for TX #{tx_id}: {reason}\"\n            \n        case {\"event\": \"user_signup\", \"user\": {\"email\": str(email), \"role\": role}}:\n            return f\"👤 New user registered: {email} (Role: {role})\"\n            \n        case [\"batch\", *items]:\n            return f\"📦 Processing batch of {len(items)} items\"\n            \n        case _:\n            return \"⚠️ Unrecognized event payload structure\"\n\n# Test polymorphic payloads\nevent_1 = {\"event\": \"payment\", \"amount\": 25000.0, \"status\": \"completed\"}\nevent_2 = {\"event\": \"user_signup\", \"user\": {\"email\": \"dev@edxpro.in\", \"role\": \"admin\"}}\nprint(process_webhook_event(event_1))\nprint(process_webhook_event(event_2))"
+        },
+        "quiz": [
+          {
+            "id": "q-py-syn-1",
+            "question": "Why should developers always initialize a virtual environment (python -m venv or uv venv) for every Python project?",
+            "options": [
+              "Python code cannot execute without a virtual environment",
+              "It isolates dependencies and site-packages per project, preventing conflicts and system Python pollution",
+              "It compiles Python bytecode into static C++ machine code",
+              "It disables Python's dynamic typing system"
+            ],
+            "correctIndex": 1,
+            "explanation": "Virtual environments isolate package installations in a local .venv/ directory, ensuring dependencies for one project do not break or overwrite system packages or other projects."
+          },
+          {
+            "id": "q-py-syn-2",
+            "question": "How does structural pattern matching (match / case) in Python differ from traditional switch/case statements in C or Java?",
+            "options": [
+              "It supports destructuring of data structures (lists, dicts, objects) and evaluation of conditional 'if' guards directly within case clauses",
+              "It requires mandatory 'break' statements at the end of each case to prevent fall-through",
+              "It only compares primitive integer and string values",
+              "It runs slower than sequential if-elif statements"
+            ],
+            "correctIndex": 0,
+            "explanation": "Python's match/case does not fall through and allows rich pattern matching: destructuring sequences, mapping shapes, type checks, and boolean guards in a single expressive syntax."
+          },
+          {
+            "id": "q-py-syn-3",
+            "question": "What is the memory and identity behavior for integers between -5 and 256 in CPython?",
+            "options": [
+              "They are re-allocated on the heap with new memory addresses on every assignment",
+              "They are pre-allocated singletons cached in memory, so 'a is b' evaluates to True for identical values",
+              "They are stored in thread-local CPU registers only",
+              "They are garbage-collected immediately after creation"
+            ],
+            "correctIndex": 1,
+            "explanation": "CPython pre-allocates small integers from -5 to 256 during interpreter startup. Variables referencing numbers in this range point to the same cached singleton objects."
+          }
+        ],
+        "badgeReward": "Python Syntax Architect",
+        "playgroundType": "python-syntax"
+      },
+      {
+        "id": "pyobject-reference-counting-gc",
+        "title": "PyObject Anatomy, Reference Counting & Cyclic GC",
+        "subtitle": "Object headers, ob_refcnt, ob_type, and generational cycle collection",
+        "chapterId": "cpython-architecture-memory",
+        "level": "Intermediate",
+        "estimatedMinutes": 22,
+        "summary": "Dive deep into CPython memory internals: Every Python entity is a C struct PyObject (ob_refcnt + ob_type). Understand how reference counting immediately deallocates memory when refcnt hits 0, and how the 3-generation cyclic garbage collector resolves circular references.",
+        "realWorldScenarioTitle": "The Circular Reference Memory Leak in a High-Volume Worker",
+        "realWorldScenarioDescription": "A Celery task processing graph nodes suffered steady 2GB/hour memory growth. Each Node referenced its Child, and each Child held a reference back to its Parent. Disabling gc.disable() caused memory to explode because reference counting could not free the self-referencing cycles without the generational collector.",
+        "mentalModelAnalogy": "Reference counting is like library book checkout cards: when the last borrower returns the book (refcnt = 0), it goes into the recycling bin. Cyclic GC is a detective squad that periodically searches for groups of people who only borrow books from each other in a closed loop.",
+        "underTheHoodNotes": [
+          "Every CPython object begins with PyObject header: uint64_t ob_refcnt and struct _typeobject *ob_type (16 bytes on 64-bit systems).",
+          "Variable-length objects (str, list, dict) use PyVarObject, adding Py_ssize_t ob_size (24 bytes header minimum).",
+          "sys.getrefcount(obj) returns the current reference count plus 1 (because passing obj as an argument temporarily increments it).",
+          "Reference counting fails when objects form circular reference graphs (A.child = B; B.parent = A); both retain refcnt >= 1 even when unreachable from root.",
+          "CPython's cyclic GC organizes tracked container objects into 3 generations (Gen 0, Gen 1, Gen 2), running trial deletion algorithms to isolate isolated cycles."
+        ],
+        "keyTakeaways": [
+          "Reference counting handles 99% of memory cleanup instantly with zero latency pauses.",
+          "Use the 'weakref' module for parent pointers, observers, and caches to prevent cyclic reference memory leaks.",
+          "Never rely on __del__() destructors for critical cleanup; use context managers ('with' statements) instead.",
+          "In latency-critical loops, avoid creating massive cyclic graph structures to prevent Gen 2 GC pause spikes."
+        ],
+        "codeSample": {
+          "title": "Inspecting PyObject Reference Counts & Breaking Circular References",
+          "description": "Tracking ref counts, simulating cyclic leaks, and using weakref to prevent leaks.",
+          "language": "python",
+          "code": "import sys\nimport gc\nimport weakref\n\n# 1. Inspecting reference counts\ndata = [1, 2, 3]\nprint(f\"Initial ref count: {sys.getrefcount(data) - 1}\") # Ref count = 1\n\nalias = data\nprint(f\"After alias: {sys.getrefcount(data) - 1}\")       # Ref count = 2\n\n# 2. Preventing Circular Reference Leaks with weakref\nclass Node:\n    def __init__(self, name: str):\n        self.name = name\n        self.child = None\n        self._parent = None # Weak reference holder\n\n    @property\n    def parent(self):\n        return self._parent() if self._parent else None\n\n    @parent.setter\n    def parent(self, p):\n        # Store weak reference to parent: does NOT increment ob_refcnt!\n        self._parent = weakref.ref(p) if p else None\n\nparent = Node(\"Root\")\nchild = Node(\"Leaf\")\nparent.child = child\nchild.parent = parent # Clean: no circular reference!\n\nprint(f\"Parent name via weakref: {child.parent.name}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-mem-1",
+            "question": "What are the two fields present in the C struct header of every PyObject in CPython?",
+            "options": [
+              "object_id and hash_value",
+              "ob_refcnt (reference count) and ob_type (pointer to type descriptor)",
+              "memory_pointer and size_in_bytes",
+              "thread_lock and generation_tag"
+            ],
+            "correctIndex": 1,
+            "explanation": "Every PyObject in CPython begins with PyObject_HEAD containing ob_refcnt (a 64-bit integer counting active references) and ob_type (a pointer to the type descriptor struct like &PyLong_Type)."
+          },
+          {
+            "id": "q-py-mem-2",
+            "question": "Why does CPython require a cyclic garbage collector in addition to reference counting?",
+            "options": [
+              "Because reference counting is too slow for numbers",
+              "Because reference counting cannot reclaim memory when objects form circular references to each other",
+              "Because reference counting only works on 32-bit systems",
+              "Because the operating system demands it"
+            ],
+            "correctIndex": 1,
+            "explanation": "When object A references object B and B references A, their reference counts remain at least 1 even if the outside application loses all references to them. The cyclic GC detects and collects these isolated islands."
+          },
+          {
+            "id": "q-py-mem-3",
+            "question": "How does 'weakref.ref(obj)' help prevent memory leaks in Python?",
+            "options": [
+              "It compresses the object to half its byte size",
+              "It creates a reference to an object without incrementing its ob_refcnt, allowing normal deallocation",
+              "It converts the object into a C++ pointer",
+              "It moves the object from Gen 0 to Gen 2"
+            ],
+            "correctIndex": 1,
+            "explanation": "A weak reference points to an object without incrementing its reference count. When the object's real references hit zero, it is reclaimed, and the weakref returns None."
+          }
+        ],
+        "badgeReward": "PyObject Internals Architect",
+        "playgroundType": "pyobject-refcnt"
+      },
+      {
+        "id": "mutability-namespaces-legb",
+        "title": "Mutability, Namespaces & Variable Scoping (LEGB Rule)",
+        "subtitle": "Shallow vs deep copies, default argument traps, and lexical resolution",
+        "chapterId": "cpython-architecture-memory",
+        "level": "Beginner",
+        "estimatedMinutes": 20,
+        "summary": "Master the foundation of Python program execution: Mutable vs immutable objects (int/str/tuple vs list/dict/set), the infamous mutable default argument trap, shallow vs deep copying, and variable resolution order via the LEGB Rule (Local, Enclosing, Global, Built-in).",
+        "realWorldScenarioTitle": "The Shared Default List Security Vulnerability",
+        "realWorldScenarioDescription": "An authorization function defined 'def grant_permissions(user, roles=[])'. Because default arguments are evaluated once at function definition time, subsequent users inadvertently inherited the admin privileges appended by the previous user, creating a severe privilege escalation breach.",
+        "mentalModelAnalogy": "Namespaces are dictionaries mapping variable names to memory addresses. The LEGB rule is searching for keys in four expanding rings: Your desk (Local) -> Your office (Enclosing) -> The company directory (Global) -> The public encyclopedia (Built-in).",
+        "underTheHoodNotes": [
+          "Immutable types (int, float, bool, str, tuple, frozenset) cannot change their memory state after creation; modifying them creates a new object.",
+          "Function default arguments are evaluated ONCE when the module loads and stored in func.__defaults__, making mutable defaults shared across all calls.",
+          "The LEGB rule searches: 1) Local (function frame), 2) Enclosing (nonlocal in nested closures), 3) Global (module globals()), 4) Built-in (builtins module).",
+          "The 'global' keyword binds a variable to module globals; 'nonlocal' binds to the nearest enclosing lexical scope.",
+          "Shallow copy (copy.copy()) duplicates the outer container but shares nested references; deep copy (copy.deepcopy()) recursively clones the entire object graph."
+        ],
+        "keyTakeaways": [
+          "Never use mutable default arguments: write 'def fn(val=None): if val is None: val = []'.",
+          "Tuples are immutable containers, but they can hold mutable items (e.g. a tuple of lists).",
+          "Understand the LEGB search order to prevent accidental variable shadowing and UnboundLocalError bugs.",
+          "Use copy.deepcopy() when mutating nested data structures to avoid unintentional side effects."
+        ],
+        "codeSample": {
+          "title": "The Mutable Default Trap & Lexical Scope (LEGB)",
+          "description": "Demonstrating safe default parameters, shallow vs deep copying, and closures.",
+          "language": "python",
+          "code": "import copy\n\n# 1. ❌ The Dangerous Mutable Default Argument Bug:\ndef append_bad(item, target=[]): # Target created ONCE at module import!\n    target.append(item)\n    return target\n\nprint(append_bad(\"A\")) # ['A']\nprint(append_bad(\"B\")) # ['A', 'B'] -> Shared state pollution!\n\n# 2. ✅ The Idiomatic Safe Sentinel Pattern:\ndef append_safe(item, target=None):\n    if target is None:\n        target = [] # Fresh list created on EVERY invocation\n    target.append(item)\n    return target\n\n# 3. Shallow Copy vs Deep Copy\noriginal = [[1, 2], [3, 4]]\nshallow = copy.copy(original)\ndeep = copy.deepcopy(original)\n\noriginal[0].append(99)\nprint(f\"Shallow mutated: {shallow}\") # [[1, 2, 99], [3, 4]] (Shares inner lists!)\nprint(f\"Deep protected:   {deep}\")    # [[1, 2], [3, 4]]    (Completely isolated!)"
+        },
+        "quiz": [
+          {
+            "id": "q-py-mut-1",
+            "question": "Why does 'def add_item(val, items=[])' exhibit unexpected behavior on multiple calls?",
+            "options": [
+              "Because Python resets lists to empty randomly",
+              "Because function default arguments are evaluated once at definition time and stored in __defaults__, sharing the same list instance across calls",
+              "Because lists cannot be passed as arguments in Python",
+              "Because it causes a compilation syntax error"
+            ],
+            "correctIndex": 1,
+            "explanation": "CPython evaluates default argument expressions when the function definition is executed, storing the resulting objects in func.__defaults__. A mutable object like a list is shared across all future invocations."
+          },
+          {
+            "id": "q-py-mut-2",
+            "question": "What is the order of variable resolution in Python's LEGB rule?",
+            "options": [
+              "Literal -> Expression -> Global -> Binary",
+              "Local -> Enclosing -> Global -> Built-in",
+              "Loop -> Entity -> Gateway -> Base",
+              "Linear -> Encapsulated -> Generic -> Bound"
+            ],
+            "correctIndex": 1,
+            "explanation": "When resolving a variable name, Python checks scopes in strict order: Local (inside current function), Enclosing (outer enclosing functions/closures), Global (module namespace), and Built-in (builtins module)."
+          },
+          {
+            "id": "q-py-mut-3",
+            "question": "What happens when you execute 'a = (1, [2, 3]); a[1].append(4)' in Python?",
+            "options": [
+              "It raises a TypeError because tuples are immutable",
+              "It succeeds: the tuple itself is immutable (its pointers cannot change), but the list object inside is mutable",
+              "It converts the tuple into a dictionary",
+              "It corrupts Python memory"
+            ],
+            "correctIndex": 1,
+            "explanation": "A tuple is shallowly immutable: its internal array of object pointers cannot be modified. However, the objects pointed to (like a list) can be mutated freely in place."
+          }
+        ],
+        "badgeReward": "Scope & Mutability Master",
+        "playgroundType": "legb-scope"
+      },
+      {
+        "id": "python312-313-features",
+        "title": "Modern Python 3.12–3.13: PEP 695 Type Syntax & PEP 701 F-Strings",
+        "subtitle": "Type statement, formal type parameter syntax, nested f-string quotes and enhanced tracebacks",
+        "chapterId": "cpython-architecture-memory",
+        "level": "Intermediate",
+        "estimatedMinutes": 20,
+        "summary": "Explore the cutting-edge evolution of Python 3.12 and 3.13: Formal type parameter syntax (PEP 695 'type Vector[T] = list[T]'), quote reuse inside F-Strings (PEP 701), per-interpreter GIL prep, and precise multi-line error underlines.",
+        "realWorldScenarioTitle": "The TypeVar Clutter in Enterprise Microservices",
+        "realWorldScenarioDescription": "A large enterprise codebase had 500 lines of repetitive 'T = TypeVar(\"T\")' and 'Generic[T]' boilerplate before every class. Migrating to Python 3.12's native type parameter syntax 'class Repository[T]:' eliminated the boilerplate and enabled instant static type checking with zero runtime overhead.",
+        "mentalModelAnalogy": "Legacy generic typing was like writing footnotes on paper; PEP 695 is built-in typography: Generics are now first-class grammar citizens of Python just like 'def' and 'class'.",
+        "underTheHoodNotes": [
+          "PEP 695 introduces 'type' keyword for type aliases: 'type Point = tuple[float, float]' evaluated lazily via TypeAliasType.",
+          "Generic classes and functions use brackets directly: 'def get_first[T](items: list[T]) -> T:', eliminating TypeVar boilerplate.",
+          "PEP 701 formalized f-strings in the CPython PEG parser: Any quote type can be nested, multi-line expressions and comments are valid.",
+          "Python 3.12+ features specialized adaptive interpreter bytecode instructions (PEP 659 Tier 1/Tier 2 JIT in 3.13).",
+          "Error tracebacks underline the exact offending sub-expression with carats (^^^^), eliminating ambiguity in chained attribute calls."
+        ],
+        "keyTakeaways": [
+          "Use PEP 695 syntax 'type Alias = ...' and 'def func[T](...)' in Python 3.12+ for modern clean typing.",
+          "F-strings now allow identical quotes inside expressions: f'{user[\"name\"]}' works without syntax errors.",
+          "Python 3.12+ tracebacks pinpoint the exact sub-expression causing NoneType attribute errors.",
+          "Take advantage of Python 3.12's 5-10% speedup from adaptive bytecode specialization."
+        ],
+        "codeSample": {
+          "title": "Modern Python 3.12+ PEP 695 Generics & PEP 701 F-Strings",
+          "description": "Using new type syntax, nested quotes in f-strings, and type parameter bounds.",
+          "language": "python",
+          "code": "# Run on Python 3.12+\nfrom typing import Sequence\n\n# 1. PEP 695: Native Type Parameter Syntax (No TypeVar needed!)\ntype Coordinates[T: (int, float)] = tuple[T, T]\n\nclass DataStore[T]:\n    def __init__(self):\n        self._items: list[T] = []\n\n    def add(self, item: T) -> None:\n        self._items.append(item)\n\n    def get_all(self) -> Sequence[T]:\n        return tuple(self._items)\n\n# 2. PEP 701: Arbitrary Nesting & Same Quotes in F-Strings\nusers = [{\"id\": 1, \"profile\": {\"name\": \"Siddharth\", \"tier\": \"PRO\"}}]\n\nlog_message = f\"User: {users[0][\"profile\"][\"name\"]} (Tier: {users[0][\"profile\"][\"tier\"].lower()})\"\nprint(log_message)\n\nstore = DataStore[str]()\nstore.add(\"Record_A\")\nprint(f\"Stored: {store.get_all()}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-modern-1",
+            "question": "How does Python 3.12+ declare a generic function using PEP 695 syntax?",
+            "options": [
+              "def func(val: Generic[T]):",
+              "def func[T](val: T) -> T:",
+              "def func<T>(val: T):",
+              "@generic def func(val, T):"
+            ],
+            "correctIndex": 1,
+            "explanation": "PEP 695 introduces brackets immediately after the function name: 'def func[T](val: T) -> T:', creating the scoped type parameter T automatically without declaring TypeVar('T')."
+          },
+          {
+            "id": "q-py-modern-2",
+            "question": "What major limitation of F-strings was removed in Python 3.12 by PEP 701?",
+            "options": [
+              "F-strings can now execute bash commands",
+              "Quotes inside the expression can now match the outer f-string quotes without backslash escape errors",
+              "F-strings cannot use numbers anymore",
+              "F-strings must be compiled with Cython"
+            ],
+            "correctIndex": 1,
+            "explanation": "PEP 701 integrated f-strings into CPython's PEG parser, allowing developers to reuse the same quotes inside expressions (e.g. f'{dict[\"key\"]}' with double quotes inside double quotes) and support multi-line expressions."
+          },
+          {
+            "id": "q-py-modern-3",
+            "question": "What is the benefit of the 'type' statement in Python 3.12 (e.g. 'type Point = tuple[float, float]')?",
+            "options": [
+              "It creates a new database table",
+              "It defines a lazy-evaluated TypeAliasType with clean syntax and built-in type parameter scoping",
+              "It replaces all Python classes",
+              "It compiles Python to C assembly"
+            ],
+            "correctIndex": 1,
+            "explanation": "The 'type' statement creates a TypeAliasType that is lazily evaluated, avoiding forward-reference errors and providing concise syntax for complex types without importing TypeAlias."
+          }
+        ],
+        "badgeReward": "Python 3.13 Pioneer",
+        "playgroundType": "modern-syntax"
+      },
+      {
+        "id": "dunder-methods-data-model",
+        "title": "Special Dunder Methods & The Python Data Model",
+        "subtitle": "__repr__, __str__, __eq__, __hash__, and custom operator overloading",
+        "chapterId": "cpython-architecture-memory",
+        "level": "Intermediate",
+        "estimatedMinutes": 22,
+        "summary": "Understand the core philosophy of Python: The Data Model. By implementing special double-underscore (dunder) methods, your custom classes seamlessly hook into built-in operators, string representations, hash tables, and context protocols.",
+        "realWorldScenarioTitle": "The Unhashable Money Object in a Banking Reconciliation Ledger",
+        "realWorldScenarioDescription": "A banking ledger created a Money(amount, currency) class and implemented __eq__() to ensure $100 USD == $100 USD. However, because they forgot __hash__(), placing Money instances into sets or dict keys threw 'TypeError: unhashable type: Money', halting transaction reconciliation.",
+        "mentalModelAnalogy": "Dunder methods are the standard electrical plugs and sockets of the Python language: By conforming to the socket shape (__len__, __eq__, __getitem__), Python's built-in appliances (len(), ==, [key]) plug straight in.",
+        "underTheHoodNotes": [
+          "Python's syntax is sugar over dunder methods: 'a + b' invokes 'type(a).__add__(a, b)'; 'len(x)' invokes 'type(x).__len__(x)'.",
+          "Special methods are looked up directly on the class (type(obj)), bypassing the instance __dict__ for C-level speed.",
+          "__repr__() is for developers (unambiguous, matches code: 'Money(100, \"USD\")'); __str__() is for human end-users ('$100.00').",
+          "If a class defines __eq__() without __hash__(), Python automatically sets __hash__ = None, making instances unhashable.",
+          "Rich comparisons (__lt__, __le__, __gt__, __ge__) can be auto-completed using @functools.total_ordering."
+        ],
+        "keyTakeaways": [
+          "Always implement __repr__() first; if __str__() is missing, Python falls back to __repr__().",
+          "If you override __eq__(), you must override __hash__() if instances are intended as dictionary keys or set members.",
+          "Never call dunder methods directly like obj.__len__(); always use the Pythonic built-in function len(obj).",
+          "Use @dataclass or NamedTuple to generate standard dunder methods automatically when boilerplate isn't needed."
+        ],
+        "codeSample": {
+          "title": "Crafting a Production-Grade Domain Object via the Data Model",
+          "description": "Implementing __repr__, __str__, __eq__, __hash__, and __add__ with strict validations.",
+          "language": "python",
+          "code": "from functools import total_ordering\n\n@total_ordering\nclass Currency:\n    __slots__ = (\"_amount\", \"_currency\") # Memory optimization\n\n    def __init__(self, amount: float, currency: str):\n        self._amount = round(float(amount), 2)\n        self._currency = currency.upper()\n\n    # Developer representation: matches constructor syntax\n    def __repr__(self) -> str:\n        return f\"Currency({self._amount!r}, {self._currency!r})\"\n\n    # User-friendly representation\n    def __str__(self) -> str:\n        return f\"{self._amount:.2f} {self._currency}\"\n\n    # Equality contract\n    def __eq__(self, other: object) -> bool:\n        if not isinstance(other, Currency):\n            return NotImplemented\n        return self._amount == other._amount and self._currency == other._currency\n\n    # Hash contract: equal objects MUST yield identical hash\n    def __hash__(self) -> int:\n        return hash((self._amount, self._currency))\n\n    # Operator overloading: +\n    def __add__(self, other: \"Currency\") -> \"Currency\":\n        if not isinstance(other, Currency) or self._currency != other._currency:\n            raise ValueError(f\"Cannot add different currencies: {self._currency} and {getattr(other, '_currency', None)}\")\n        return Currency(self._amount + other._amount, self._currency)\n\n    # Ordering for total_ordering (__lt__)\n    def __lt__(self, other: \"Currency\") -> bool:\n        if not isinstance(other, Currency) or self._currency != other._currency:\n            return NotImplemented\n        return self._amount < other._amount\n\n# Testing Data Model integration\nc1 = Currency(50.0, \"EUR\")\nc2 = Currency(75.5, \"EUR\")\ntotal = c1 + c2\n\nwallet = {c1: \"Available Funds\"}\nprint(f\"Total: {total}\")\nprint(f\"Wallet lookup: {wallet[Currency(50.0, 'EUR')]}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-dunder-1",
+            "question": "What is the primary difference in intent between __repr__() and __str__() in Python?",
+            "options": [
+              "__repr__() is in English while __str__() is in binary",
+              "__repr__() aims to be unambiguous and developer-facing (often valid Python code), while __str__() is human-readable",
+              "__repr__() only works with numbers",
+              "__str__() is deprecated in Python 3"
+            ],
+            "correctIndex": 1,
+            "explanation": "__repr__() is intended for developers and debugging (unambiguous representation, ideally allowing eval(repr(obj)) == obj), whereas __str__() is for friendly presentation to end-users."
+          },
+          {
+            "id": "q-py-dunder-2",
+            "question": "What happens to a class's hashability when you implement __eq__() without defining __hash__()?",
+            "options": [
+              "Python assigns a random hash code",
+              "Python automatically sets __hash__ = None, raising a TypeError if instances are placed in sets or dict keys",
+              "Python uses the memory address for hash",
+              "The class cannot be instantiated"
+            ],
+            "correctIndex": 1,
+            "explanation": "To preserve the hash contract (objects that compare equal must have identical hash codes), CPython sets __hash__ = None if __eq__() is overridden without __hash__(), rendering instances explicitly unhashable."
+          },
+          {
+            "id": "q-py-dunder-3",
+            "question": "Where does Python look up special methods like __len__ and __getitem__ during runtime execution?",
+            "options": [
+              "In the instance __dict__ first",
+              "Directly on the object's class (type(obj)), bypassing the instance dictionary for speed and consistency",
+              "In the global builtins module",
+              "In the operating system kernel"
+            ],
+            "correctIndex": 1,
+            "explanation": "CPython looks up special dunder methods directly on the class struct (type(obj)), bypassing the instance's __dict__ to avoid overhead and prevent metaclass inconsistencies."
+          }
+        ],
+        "badgeReward": "Data Model Craftsman",
+        "playgroundType": "dunder-model"
+      }
+    ]
+  },
+  {
+    "id": "data-structures-iterators-protocols",
+    "number": 2,
+    "title": "Data Structures, Iterators, Generators & Protocols",
+    "subtitle": "List/dict internals, iterator protocols, generator streams and closure metaprogramming",
+    "description": "Explore the machinery powering Python's highest-used data structures: list over-allocation, dict compact hash tables, generator yield pipelines, closures, and functools.wraps decorators.",
+    "level": "Intermediate",
+    "iconName": "Layers",
+    "color": "#38bdf8",
+    "gradient": "from-sky-400 to-blue-600",
+    "topics": [
+      {
+        "id": "collections-list-dict-internals",
+        "title": "Python Collections Internals: List, Dict & Set Mechanics",
+        "subtitle": "Array over-allocation, compact hash tables, collision probing and time complexity",
+        "chapterId": "data-structures-iterators-protocols",
+        "level": "Intermediate",
+        "estimatedMinutes": 24,
+        "summary": "Understand what happens inside CPython's list and dict implementations: Contiguous pointer arrays with over-allocation mathematics (4, 8, 16, 25...), dict compact hash tables (indices array + entries table since Python 3.6), and set open-addressing perturbation probing.",
+        "realWorldScenarioTitle": "The O(N^2) Repeated String/List Concatenation Outage",
+        "realWorldScenarioDescription": "A telemetry aggregator concatenated 100,000 log strings using '+=' in a loop. Because strings are immutable and lists reallocate, the operation took 42 seconds of continuous CPU thrashing. Refactoring to list.append() and ''.join() reduced execution to 12 milliseconds.",
+        "mentalModelAnalogy": "A Python list is like a row of auditorium seats: When full, CPython books an entire new row with extra empty chairs so future guests can sit down instantly in O(1) time without rebuilding the auditorium on every seat.",
+        "underTheHoodNotes": [
+          "list is an array of PyObject pointers (not contiguous values); append() achieves amortized O(1) via over-allocation: new_allocated = (size_t)newsize + (newsize >> 3) + (newsize < 9 ? 3 : 6).",
+          "insert(0, item) and pop(0) are O(N) operations because every pointer must be shifted in memory with memmove(). Use collections.deque for O(1) double-ended queues.",
+          "dict uses a compact layout: an 'indices' sparse hash table pointing into an 'entries' dense array, cutting memory usage by 40% and guaranteeing insertion order.",
+          "Hash collisions in dict and set are resolved using open addressing with perturbation: j = ((5*j) + 1 + perturb) & mask.",
+          "Keys must be hashable; attempting to use a mutable list as a dict key raises TypeError: unhashable type: 'list'."
+        ],
+        "keyTakeaways": [
+          "Use collections.deque for FIFO queues; pop(0) on a list is an O(N) performance bottleneck.",
+          "Dictionaries preserve insertion order as an official language guarantee since Python 3.7.",
+          "Always use ''.join(list_of_strings) instead of string '+=' loops to avoid repeated quadratic reallocation.",
+          "Set lookups (x in my_set) are O(1) average; searching in a list (x in my_list) is O(N)."
+        ],
+        "codeSample": {
+          "title": "Benchmarking List Resizing vs Deque & Dict Memory Footprint",
+          "description": "Visualizing list internal over-allocation and comparing FIFO queue speeds.",
+          "language": "python",
+          "code": "import sys\nfrom collections import deque\nimport time\n\n# 1. Inspecting CPython List Over-Allocation Growth\ndynamic_list = []\nlast_size = sys.getsizeof(dynamic_list)\nprint(f\"Empty list byte size: {last_size} bytes\\n\")\n\nfor i in range(25):\n    dynamic_list.append(i)\n    current_size = sys.getsizeof(dynamic_list)\n    if current_size != last_size:\n        print(f\"Items: {len(dynamic_list):2d} | Memory jump: {last_size} -> {current_size} bytes (Over-allocation triggered!)\")\n        last_size = current_size\n\n# 2. Performance: list.pop(0) [O(N)] vs deque.popleft() [O(1)]\ncount = 50_000\nraw_list = list(range(count))\nqueue = deque(range(count))\n\nstart = time.perf_counter()\nwhile raw_list:\n    raw_list.pop(0) # Shifting 50k pointers on every loop!\nlist_time = time.perf_counter() - start\n\nstart = time.perf_counter()\nwhile queue:\n    queue.popleft() # Instant pointer update in ring buffer!\ndeque_time = time.perf_counter() - start\n\nprint(f\"\\nlist.pop(0) time:   {list_time:.4f}s (O(N) bottleneck)\")\nprint(f\"deque.popleft() time: {deque_time:.4f}s (O(1) blazing fast: {list_time / deque_time:.1f}x faster!)\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-col-1",
+            "question": "Why is pop(0) on a standard Python list considered an anti-pattern for large collections?",
+            "options": [
+              "It raises an IndexError if the list has more than 100 items",
+              "It is an O(N) operation because CPython must shift all remaining pointers in memory by one index",
+              "It deletes the entire list immediately",
+              "It converts the list to a tuple"
+            ],
+            "correctIndex": 1,
+            "explanation": "A Python list is backed by a contiguous array of pointers. Removing the first item at index 0 requires memmove() to shift all N-1 remaining pointers to the left, resulting in O(N) time complexity."
+          },
+          {
+            "id": "q-py-col-2",
+            "question": "How did Python 3.6+ reduce dictionary memory usage by approximately 40%?",
+            "options": [
+              "By compressing strings with gzip",
+              "By separating the sparse hash bucket array ('indices') from the dense array of keys, hashes, and values ('entries')",
+              "By removing the keys from memory",
+              "By storing dictionaries in C++ std::map"
+            ],
+            "correctIndex": 1,
+            "explanation": "Python 3.6 introduced the compact dict layout (originally proposed by PyPy): a small sparse array of 1-byte indices pointing to a packed, dense array of (hash, key, value) entries, cutting memory significantly and preserving insertion order."
+          },
+          {
+            "id": "q-py-col-3",
+            "question": "Which collection should be used when implementing a high-throughput First-In-First-Out (FIFO) queue?",
+            "options": [
+              "Standard Python list",
+              "collections.deque",
+              "tuple",
+              "set"
+            ],
+            "correctIndex": 1,
+            "explanation": "collections.deque (double-ended queue) is implemented as a doubly-linked list of memory blocks, offering guaranteed O(1) appends and pops from both ends without memory shifts."
+          }
+        ],
+        "badgeReward": "Data Structure Speedster",
+        "playgroundType": "collections-lab"
+      },
+      {
+        "id": "iterators-iterable-protocol",
+        "title": "Iterators, Iterables & Custom Iteration Protocols",
+        "subtitle": "__iter__, __next__, StopIteration and building custom streaming sequences",
+        "chapterId": "data-structures-iterators-protocols",
+        "level": "Intermediate",
+        "estimatedMinutes": 20,
+        "summary": "Master the protocol that powers Python's 'for' loops: The distinction between an Iterable (implements __iter__) and an Iterator (implements __iter__ and __next__), how StopIteration signals termination, and how to build memory-efficient custom traversers.",
+        "realWorldScenarioTitle": "The 32GB Database Query Out-Of-Memory Crash",
+        "realWorldScenarioDescription": "A batch billing worker queried 10 million transactions using cursor.fetchall(), loading 32GB of records directly into RAM and causing an immediate Linux OOM-killer kill. Refactoring the query to stream rows via an iterator protocol dropped RAM usage to a constant 28MB.",
+        "mentalModelAnalogy": "An Iterable is a book on a shelf (it has pages ready to be read). An Iterator is a bookmark pointing to the current page that moves forward one page every time you say next().",
+        "underTheHoodNotes": [
+          "The 'for item in collection:' loop in Python executes: iterator = iter(collection) then calls next(iterator) repeatedly until StopIteration is caught.",
+          "An Iterable must implement __iter__() returning an Iterator object; an Iterator must implement both __iter__() (returning self) and __next__().",
+          "Iterators are stateful and one-way: Once exhausted, calling next() raises StopIteration and the iterator cannot be reset without creating a new instance.",
+          "The built-in iter(callable, sentinel) function creates an iterator that invokes callable until it returns the sentinel value.",
+          "Itertools (islice, chain, groupby, cycle) provides zero-copy C-speed composable iteration primitives."
+        ],
+        "keyTakeaways": [
+          "Never fetchall() millions of rows into a list; iterate over cursor streaming chunks with O(1) memory.",
+          "An iterator is consumed once; if you need to replay iterations, create a new iterator or convert to a list.",
+          "Use the 2-argument iter(file.readline, '') idiom to stream lines until end-of-file cleanly.",
+          "Leverage the 'itertools' module for high-speed itertools.chain() and itertools.islice() operations."
+        ],
+        "codeSample": {
+          "title": "Building a Custom Memory-Safe Database Pagination Iterator",
+          "description": "Implementing __iter__ and __next__ to stream records in batches without memory spikes.",
+          "language": "python",
+          "code": "from typing import Iterator\n\nclass PaginatedTransactionStream:\n    \"\"\"Streams millions of records with constant O(1) memory overhead.\"\"\"\n    def __init__(self, total_records: int, page_size: int = 5):\n        self.total_records = total_records\n        self.page_size = page_size\n\n    def __iter__(self) -> Iterator[dict]:\n        # Generator returns an Iterator conforming to both __iter__ and __next__\n        current_offset = 0\n        while current_offset < self.total_records:\n            # Simulate fetching a page from database\n            page_batch = self._fetch_page_from_db(current_offset, self.page_size)\n            for record in page_batch:\n                yield record\n            current_offset += self.page_size\n\n    def _fetch_page_from_db(self, offset: int, limit: int) -> list[dict]:\n        # Dummy DB fetch\n        end = min(offset + limit, self.total_records)\n        return [{\"tx_id\": f\"TX_{i:04d}\", \"amount\": (i * 12.5) % 100} for i in range(offset, end)]\n\n# Test streaming iterator\nstream = PaginatedTransactionStream(total_records=12, page_size=5)\n\nfor i, tx in enumerate(stream, 1):\n    print(f\"Processed item #{i:2d}: {tx['tx_id']} -> ${tx['amount']:.2f}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-iter-1",
+            "question": "What exception signals to a Python 'for' loop that an iterator has reached the end of its sequence?",
+            "options": [
+              "IndexError",
+              "StopIteration",
+              "EndOfStreamError",
+              "TimeoutError"
+            ],
+            "correctIndex": 1,
+            "explanation": "The Python iterator protocol mandates that when an iterator is exhausted, subsequent calls to __next__() must raise StopIteration, which 'for' loops intercept and handle cleanly to terminate iteration."
+          },
+          {
+            "id": "q-py-iter-2",
+            "question": "What is the difference between an Iterable and an Iterator in Python?",
+            "options": [
+              "Iterables are written in C, while Iterators are written in Python",
+              "An Iterable implements __iter__() returning an Iterator; an Iterator implements both __next__() and __iter__()",
+              "There is no difference",
+              "Iterators can be rewound, while Iterables cannot"
+            ],
+            "correctIndex": 1,
+            "explanation": "An Iterable is any object capable of returning its members one at a time (implements __iter__()). An Iterator represents the stream state, implementing __next__() to yield successive items and __iter__() returning self."
+          },
+          {
+            "id": "q-py-iter-3",
+            "question": "What happens if you run a 'for' loop over an iterator that has already been exhausted?",
+            "options": [
+              "It automatically starts over from the beginning",
+              "It does not execute the loop body at all because next() immediately raises StopIteration",
+              "It raises an unhandled exception that crashes the program",
+              "It enters an infinite loop"
+            ],
+            "correctIndex": 1,
+            "explanation": "Iterators maintain one-way state. Once exhausted, calling next() raises StopIteration immediately, meaning any subsequent 'for' loop over that same iterator terminates without running any iterations."
+          }
+        ],
+        "badgeReward": "Iteration Protocol Virtuoso",
+        "playgroundType": "iterator-stream"
+      },
+      {
+        "id": "generators-yield-from-streams",
+        "title": "Generators, 'yield from' & Memory-Efficient Stream Processing",
+        "subtitle": "Suspended frame states, generator pipelines, bidirectional send() and sub-generator delegation",
+        "chapterId": "data-structures-iterators-protocols",
+        "level": "Intermediate",
+        "estimatedMinutes": 22,
+        "summary": "Understand Python Generators from bytecode up: How 'yield' suspends execution frames without destroying state, streaming gigabyte-scale logs with megabyte RAM, delegating sub-generators with 'yield from', and bidirectional coroutine data communication using generator.send().",
+        "realWorldScenarioTitle": "The 100GB Log Analyzer That Ran on a $5 Cloud VPS",
+        "realWorldScenarioDescription": "A security forensics team needed to parse 100GB of access logs for DDoS signatures on a tiny 1GB RAM virtual server. Using a pipeline of generator functions (file_reader -> log_parser -> filter_ip -> aggregator), the script completed in minutes consuming only 18MB of steady memory.",
+        "mentalModelAnalogy": "A regular function is a water bucket: It fills up completely, returns all data at once, and spills over if too heavy. A generator is a water faucet: You turn the valve (yield) and take one drop at a time whenever you need it.",
+        "underTheHoodNotes": [
+          "When a function contains the 'yield' keyword, CPython flags it as CO_GENERATOR; calling it returns a generator object without running code.",
+          "Yield pauses execution, preserving local variables in PyFrameObject on the heap until the next call to __next__() resumes it at the last instruction.",
+          "'yield from subgen' delegates the entire iteration to subgen, forwarding values, exceptions, and return values bidirectionally.",
+          "Generators support two-way communication: generator.send(val) passes values back into the expression where yield paused.",
+          "Generator expressions '(x*2 for x in data)' are lazy syntactical alternatives to list comprehensions '[x*2 for x in data]'."
+        ],
+        "keyTakeaways": [
+          "Use generator expressions and yield whenever processing files, network streams, or unbounded sequences.",
+          "Chain generator functions into UNIX-style pipelines: stream = filter(clean(parse(read(file)))).",
+          "Use 'yield from' to cleanly flatten nested sequences and delegate to sub-generators with zero manual loop boilerplate.",
+          "Generators maintain O(1) memory complexity regardless of whether they process 10 items or 10 billion items."
+        ],
+        "codeSample": {
+          "title": "Multi-Stage Generator Pipeline for Streaming Log Parsing",
+          "description": "Composing lazy generator pipelines to process large files with minimal RAM.",
+          "language": "python",
+          "code": "from typing import Generator, Iterator\n\n# Stage 1: Infinite/Streaming Log Line Producer\ndef stream_server_logs() -> Generator[str, None, None]:\n    raw_logs = [\n        '2026-11-24 16:30:00 [INFO] User login: alice IP: 10.0.0.1',\n        '2026-11-24 16:30:02 [ERROR] Database timeout on shard-04',\n        '2026-11-24 16:30:05 [INFO] User checkout: bob IP: 10.0.0.2',\n        '2026-11-24 16:30:10 [ERROR] Out of disk space on /var/log',\n        '2026-11-24 16:30:15 [WARN] Slow query detected: 4200ms'\n    ]\n    for line in raw_logs:\n        yield line\n\n# Stage 2: Filter Stream (Only ERROR lines)\ndef filter_errors(lines: Iterator[str]) -> Generator[str, None, None]:\n    for line in lines:\n        if \"[ERROR]\" in line:\n            yield line\n\n# Stage 3: Transformer (Extract error message)\ndef format_alert(error_lines: Iterator[str]) -> Generator[dict, None, None]:\n    for line in error_lines:\n        parts = line.split(\"[ERROR]\")\n        yield {\n            \"timestamp\": parts[0].strip(),\n            \"alert\": parts[1].strip()\n        }\n\n# Pipeline composition (Zero records evaluated until consumed!)\npipeline = format_alert(filter_errors(stream_server_logs()))\n\nfor alert in pipeline:\n    print(f\"🚨 ALERT TRIGGERED: {alert['timestamp']} -> {alert['alert']}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-gen-1",
+            "question": "What happens in memory when a generator encounters a 'yield' statement?",
+            "options": [
+              "The function terminates and all local variables are destroyed",
+              "The current execution frame (PyFrameObject) is paused and preserved on the heap, yielding the value until resumed by next()",
+              "The CPU starts a new thread",
+              "The value is stored in a permanent database file"
+            ],
+            "correctIndex": 1,
+            "explanation": "When 'yield' is executed, CPython pauses the function, captures its local variables and instruction pointer inside the PyFrameObject on the heap, and returns the yielded value. Calling next() resumes execution from that exact line."
+          },
+          {
+            "id": "q-py-gen-2",
+            "question": "What is the primary advantage of 'yield from sub_generator()' over a manual 'for x in sub_generator(): yield x' loop?",
+            "options": [
+              "It runs sub_generator in parallel using multithreading",
+              "It transparently forwards values, exceptions (throw()), and bidirectional send() communications between caller and sub-generator",
+              "It converts the output into a dictionary",
+              "It forces all items into memory at once"
+            ],
+            "correctIndex": 1,
+            "explanation": "'yield from' establishes a transparent bidirectional channel, forwarding not only yielded values but also values sent via send(), exceptions raised via throw(), and capturing sub-generator return values."
+          },
+          {
+            "id": "q-py-gen-3",
+            "question": "What is the memory complexity of streaming 50GB of log records through a generator pipeline?",
+            "options": [
+              "O(N) where N is 50GB",
+              "O(1) constant memory because only one log line is evaluated at any given time",
+              "O(N^2)",
+              "It depends on CPU clock speed"
+            ],
+            "correctIndex": 1,
+            "explanation": "Because generators are lazy, items are produced on demand one at a time. The memory footprint remains constant (O(1)) whether processing 10 lines or 100 million lines."
+          }
+        ],
+        "badgeReward": "Stream Processing Virtuoso",
+        "playgroundType": "generator-pipeline"
+      },
+      {
+        "id": "decorators-closures-wraps",
+        "title": "Decorators, Closures & functools.wraps Metaprogramming",
+        "subtitle": "Lexical closures, __wrapped__, parameterized decorators and class decorators",
+        "chapterId": "data-structures-iterators-protocols",
+        "level": "Intermediate",
+        "estimatedMinutes": 22,
+        "summary": "Master Python's most ubiquitous metaprogramming pattern: Lexical closures (__closure__, cell objects), higher-order functions, decorator mechanics, why @functools.wraps is critical to prevent metadata loss, and writing parameterized and class-based decorators.",
+        "realWorldScenarioTitle": "The Disappearing Function Metadata Debugging Nightmare",
+        "realWorldScenarioDescription": "A developer added a custom logging decorator to all FastAPI endpoints. Suddenly, Swagger docs showed every single endpoint named 'wrapper' with no documentation, and automated permission routing broke because the decorator failed to copy __name__ and __doc__ using @functools.wraps.",
+        "mentalModelAnalogy": "A decorator is gift wrapping: It wraps around the original function box, adding shiny ribbons (logging, caching, timing) without altering the gift inside.",
+        "underTheHoodNotes": [
+          "A closure occurs when an inner function retains references to variables in an outer enclosing function's scope via __closure__ cell objects.",
+          "The decorator syntax '@my_dec def fn():' is purely syntactic sugar for: 'fn = my_dec(fn)' executed at module load time.",
+          "Without @functools.wraps(fn), the decorated function's __name__, __doc__, __annotations__, and __module__ are replaced by the wrapper's metadata.",
+          "@functools.wraps also attaches __wrapped__, allowing callers to unwrap and access the original undecorated function for unit testing.",
+          "Parameterized decorators (@retry(attempts=3)) require a three-tier nested function: decorator_factory -> decorator -> wrapper."
+        ],
+        "keyTakeaways": [
+          "Always apply @functools.wraps(fn) to wrapper functions inside custom decorators.",
+          "Decorators execute once at module import time; only the inner wrapper executes on each function call.",
+          "Use the __wrapped__ attribute to test undecorated functions in isolation without side effects.",
+          "Leverage standard library decorators like @functools.lru_cache for zero-effort function memoization."
+        ],
+        "codeSample": {
+          "title": "Production Parameterized Retry & Timing Decorator",
+          "description": "Implementing robust decorators with functools.wraps and parameter arguments.",
+          "language": "python",
+          "code": "import functools\nimport time\nfrom typing import Callable, Any\n\ndef retry_and_profile(max_attempts: int = 3, delay: float = 0.5):\n    \"\"\"Parameterized decorator: retries on failure and logs execution latency.\"\"\"\n    def decorator(func: Callable) -> Callable:\n        @functools.wraps(func) # Preserves __name__, __doc__, and attaches __wrapped__!\n        def wrapper(*args: Any, **kwargs: Any) -> Any:\n            attempts = 0\n            start_time = time.perf_counter()\n            while attempts < max_attempts:\n                try:\n                    result = func(*args, **kwargs)\n                    elapsed_ms = (time.perf_counter() - start_time) * 1000\n                    print(f\"⏱️ [{func.__name__}] Succeeded in {elapsed_ms:.2f}ms\")\n                    return result\n                except Exception as e:\n                    attempts += 1\n                    print(f\"⚠️ [{func.__name__}] Attempt {attempts}/{max_attempts} failed: {e}\")\n                    if attempts >= max_attempts:\n                        raise\n                    time.sleep(delay)\n        return wrapper\n    return decorator\n\n# Applying the decorator\n@retry_and_profile(max_attempts=3, delay=0.1)\ndef fetch_payment_status(tx_id: str) -> str:\n    \"\"\"Simulates flaky payment API call.\"\"\"\n    if tx_id == \"FAIL\":\n        raise ConnectionResetError(\"Socket reset by peer\")\n    return \"SUCCESS: 200 OK\"\n\nprint(f\"Function Name: {fetch_payment_status.__name__}\") # Preserved thanks to @wraps!\nprint(f\"Docstring:     {fetch_payment_status.__doc__}\")\nprint(fetch_payment_status(\"TX_9901\"))"
+        },
+        "quiz": [
+          {
+            "id": "q-py-dec-1",
+            "question": "Why should you always decorate wrapper functions with '@functools.wraps(func)'?",
+            "options": [
+              "It accelerates execution speed by compiling to C",
+              "It copies metadata (__name__, __doc__, __annotations__) from the original function and attaches __wrapped__",
+              "It prevents the function from raising exceptions",
+              "It allows the function to run asynchronously"
+            ],
+            "correctIndex": 1,
+            "explanation": "Without @functools.wraps, decorated functions lose their identity: __name__ becomes 'wrapper', docstrings vanish, and introspection tools (like Sphinx, IDEs, and FastAPI docs) fail to display the correct metadata."
+          },
+          {
+            "id": "q-py-dec-2",
+            "question": "What is the equivalent Python code for the syntax '@timing def compute(): pass'?",
+            "options": [
+              "timing = compute()",
+              "compute = timing(compute)",
+              "def compute(timing): pass",
+              "timing.compute()"
+            ],
+            "correctIndex": 1,
+            "explanation": "The '@decorator' syntax is pure syntactic sugar evaluated at module definition time: 'compute = timing(compute)' passes the function object into the decorator and reassigns the name to the returned callable."
+          },
+          {
+            "id": "q-py-dec-3",
+            "question": "How can you bypass a decorator to test the raw undecorated function in a unit test?",
+            "options": [
+              "By setting sys.bypass_decorators = True",
+              "By accessing the 'func.__wrapped__' attribute preserved by @functools.wraps",
+              "By editing the source code before running tests",
+              "It is impossible to access the undecorated function"
+            ],
+            "correctIndex": 1,
+            "explanation": "When @functools.wraps is used, it sets the __wrapped__ attribute on the wrapper object, pointing directly to the original undecorated function."
+          }
+        ],
+        "badgeReward": "Metaprogramming Wizard",
+        "playgroundType": "decorator-studio"
+      },
+      {
+        "id": "context-managers-exitstack",
+        "title": "Context Managers, Exception Chaining (raise from) & ExitStack",
+        "subtitle": "Deterministic resource management (__enter__/__exit__), custom exception hierarchies, and explicit exception chaining",
+        "chapterId": "data-structures-protocols",
+        "level": "Intermediate",
+        "estimatedMinutes": 24,
+        "summary": "Master deterministic resource teardown and production exception architecture: The context manager protocol (__enter__ and __exit__), building domain-specific custom exception hierarchies, explicit exception chaining (raise CustomError from original_err) to preserve root causes in tracebacks without swallowing context, @contextlib.contextmanager, and managing dynamic multi-resource lifecycles with ExitStack.",
+        "realWorldScenarioTitle": "The Silently Swallowed Database Error & Leaked Transaction Locks",
+        "realWorldScenarioDescription": "A banking payment service caught a raw socket timeout inside a try-except block and re-raised a generic 'PaymentFailedError' without exception chaining, completely erasing the underlying connection error and line numbers from Sentry. Worse, database locks remained open because cleanup code was skipped. Refactoring to a context manager with 'raise PaymentServiceError(...) from err' restored full root-cause tracebacks and guaranteed LIFO lock release.",
+        "mentalModelAnalogy": "Think of a Context Manager as a secure bank vault with an airlock door: __enter__ arms the alarm and turns on the lights; __exit__ is the automatic seal that locks the vault door even if smoke fills the room. Exception chaining ('raise from') is an evidence tag stapled to the incident report pointing directly to the originating spark.",
+        "underTheHoodNotes": [
+          "In Python 3, 'raise NewException from cause' explicitly sets the __cause__ attribute on the new exception, preserving the root-cause traceback.",
+          "If 'from None' is specified ('raise NewException from None'), the context is explicitly suppressed, hiding internal implementation details from clients.",
+          "The __exit__(self, exc_type, exc_val, exc_tb) method receives exception details if an error occurred inside the 'with' block.",
+          "If __exit__() returns True, the exception is swallowed and execution continues normally after the 'with' block.",
+          "If __exit__() returns False or None, the exception is re-raised automatically after cleanup code executes.",
+          "contextlib.ExitStack manages a dynamic, programmatic stack of context managers and callbacks, unwinding them in strict LIFO order."
+        ],
+        "keyTakeaways": [
+          "Always use explicit exception chaining ('raise CustomDomainError(\"...\") from err') to preserve root-cause stack traces.",
+          "Use 'raise CustomError(\"...\") from None' when sanitizing internal secrets or database credentials before returning to API clients.",
+          "Context managers guarantee cleanup: code in __exit__ or after 'yield' in a finally block always runs, even on unhandled exceptions.",
+          "Use contextlib.ExitStack when opening a variable or dynamic number of files, connections, or distributed locks."
+        ],
+        "codeSample": {
+          "title": "Deterministic Context Managers & Production Exception Chaining",
+          "description": "Custom exception hierarchy, transaction context manager with automatic rollback, and explicit 'raise from' chaining.",
+          "language": "python",
+          "code": "import contextlib\nfrom typing import Iterator\n\n# 1. DOMAIN CUSTOM EXCEPTION HIERARCHY\nclass OrderProcessingError(Exception):\n    \"\"\"Base exception for payment and order processing errors.\"\"\"\n    pass\n\nclass DatabaseConnectionError(OrderProcessingError):\n    \"\"\"Raised when the primary database cluster is unreachable.\"\"\"\n    pass\n\nclass TransactionRollbackError(OrderProcessingError):\n    \"\"\"Raised when an internal business validation fails during commit.\"\"\"\n    pass\n\n# 2. CONTEXT MANAGER WITH AUTOMATIC ROLLBACK\nclass DatabaseTransaction:\n    def __init__(self, tx_name: str) -> None:\n        self.tx_name = tx_name\n        self.committed = False\n\n    def __enter__(self) -> \"DatabaseTransaction\":\n        print(f\"🔒 [TX: {self.tx_name}] Beginning ACID transaction & acquiring row locks\")\n        return self\n\n    def __exit__(self, exc_type, exc_val, exc_tb) -> bool:\n        if exc_type is not None:\n            print(f\"💥 [TX: {self.tx_name}] Exception detected ({exc_type.__name__}): Rolling back transaction!\")\n            # Return False so exception propagates outward after rollback\n            return False\n        \n        self.committed = True\n        print(f\"✅ [TX: {self.tx_name}] Transaction committed successfully to WAL log\")\n        return True\n\n# 3. SERVICE WITH EXPLICIT EXCEPTION CHAINING ('raise ... from')\ndef checkout_cart(user_id: int, total_amount: float) -> None:\n    try:\n        with DatabaseTransaction(tx_name=\"CartCheckout_9821\"):\n            # Simulate a low-level driver failure\n            if total_amount > 5000:\n                raise ConnectionResetError(\"Connection dropped by PostgreSQL pooler (TCP RST)\")\n            print(f\"💳 Charged user {user_id} ${total_amount:.2f}\")\n\n    except ConnectionResetError as driver_err:\n        # ✅ EXPLICIT CHAINING: Preserves root driver traceback in APM / Sentry\n        raise DatabaseConnectionError(\n            f\"Failed to settle order for user {user_id} due to database transport error\"\n        ) from driver_err\n\n# Run example\ntry:\n    checkout_cart(user_id=42, total_amount=7500.0)\nexcept DatabaseConnectionError as err:\n    print(f\"Caught App Error: {err}\")\n    print(f\"Root Cause (__cause__): {err.__cause__}\")"
+        },
+        "quiz": [
+          {
+            "id": "q-py-ctx-1",
+            "question": "What is the primary benefit of explicit exception chaining using 'raise CustomError(...) from original_err'?",
+            "options": [
+              "It prevents Python from printing any traceback to stderr",
+              "It assigns original_err to the __cause__ attribute, preserving the entire root-cause traceback in APM and logs",
+              "It automatically retries the failed function 3 times",
+              "It converts the exception into an HTTP 200 response"
+            ],
+            "correctIndex": 1,
+            "explanation": "Explicit exception chaining ('raise NewError from original_err') sets __cause__, allowing developers and observability tools (Datadog, Sentry) to trace the exact low-level failure that triggered the high-level domain error."
+          },
+          {
+            "id": "q-py-ctx-2",
+            "question": "How can a developer instruct __exit__() to swallow an exception that occurred inside a 'with' block?",
+            "options": [
+              "By calling sys.exit(0) inside __exit__()",
+              "By returning True from the __exit__() method",
+              "By returning False from the __exit__() method",
+              "Exceptions inside 'with' blocks can never be swallowed"
+            ],
+            "correctIndex": 1,
+            "explanation": "If __exit__() returns True, Python suppresses the exception and continues execution normally after the 'with' block. Returning False or None propagates the exception upward."
+          },
+          {
+            "id": "q-py-ctx-3",
+            "question": "Which contextlib utility allows dynamically managing an arbitrary or variable number of context managers in strict LIFO order?",
+            "options": [
+              "contextlib.suppress",
+              "contextlib.ExitStack",
+              "contextlib.redirect_stdout",
+              "contextlib.nullcontext"
+            ],
+            "correctIndex": 1,
+            "explanation": "contextlib.ExitStack allows programmatic entry and exit of a dynamic number of context managers, ensuring all are unwound in reverse (LIFO) order regardless of errors."
+          }
+        ],
+        "badgeReward": "Resource Guardian",
+        "playgroundType": "context-manager"
+      }
+    ]
+  }
+]

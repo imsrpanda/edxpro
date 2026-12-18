@@ -1,0 +1,165 @@
+import React from 'react';
+import { motion } from 'framer-motion';
+import {
+  Sparkles,
+  AlertTriangle,
+  CheckCircle2,
+  ArrowRight,
+  Lightbulb,
+  Layers,
+} from 'lucide-react';
+import { VisualStory } from '../types';
+import { sounds } from '../utils/sound';
+import { ComicStoryAnimator } from './ComicStoryAnimator';
+import { TopicArchitectureObject } from './TopicArchitectureObject';
+import { TopicHeroArtwork } from './TopicHeroArtwork';
+
+interface VisualStoryExplainerProps {
+  story: VisualStory;
+  topicId: string;
+}
+
+export const VisualStoryExplainer: React.FC<VisualStoryExplainerProps> = ({ story, topicId }) => {
+  return (
+    <div className="space-y-8 my-4">
+      <motion.div
+        initial={{ opacity: 0, y: 15 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="relative overflow-hidden rounded-3xl p-6 sm:p-8 bg-gradient-to-br from-cyan-500/15 via-indigo-500/10 to-cyan-950/20 border border-cyan-500/30 shadow-2xl shadow-cyan-950/30"
+      >
+        <div className="absolute top-0 right-0 -mr-12 -mt-12 w-64 h-64 bg-cyan-500/10 rounded-full blur-3xl pointer-events-none" />
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-center relative z-10">
+          <div className="lg:col-span-7 space-y-4 text-left min-w-0">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-cyan-500/20 border border-cyan-500/40 text-cyan-300 text-xs font-bold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-cyan-400" /> Story &amp; Comedy Intuition First
+            </div>
+            <h2 className="text-2xl sm:text-3xl xl:text-4xl font-black text-white tracking-tight leading-tight">
+              {story.title}
+            </h2>
+            <p className="text-sm sm:text-base text-cyan-200/90 leading-relaxed">
+              {story.tagline}
+            </p>
+            <div className="text-xs sm:text-sm text-slate-300 leading-relaxed italic bg-slate-950/60 p-4 rounded-2xl border border-cyan-500/20 shadow-inner">
+              "{story.storyScenario}"
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 w-full flex justify-center lg:justify-end">
+            <div className="relative w-full max-w-[440px]">
+              <div className="absolute -inset-1 bg-gradient-to-tr from-cyan-600/25 to-indigo-600/25 rounded-3xl blur-2xl animate-pulse" />
+              <TopicHeroArtwork topicId={topicId} story={story} />
+            </div>
+          </div>
+        </div>
+      </motion.div>
+
+      <TopicArchitectureObject topicId={topicId} />
+
+      <ComicStoryAnimator story={story} topicId={topicId} />
+
+      <div className="p-6 rounded-2xl bg-slate-900/80 border border-rose-500/30 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2 text-rose-400 font-bold text-sm tracking-wide uppercase">
+            <AlertTriangle className="w-4 h-4" /> 2. The Real-Life Problem Without It
+          </div>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-rose-950/80 text-rose-300 border border-rose-500/40 font-mono font-semibold">
+            The Architectural Trap
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs overflow-x-auto text-rose-200/90 leading-relaxed">
+            <pre><code>{story.theProblemWithoutIt.codeSnippet}</code></pre>
+          </div>
+
+          <div className="p-4 rounded-xl bg-rose-950/30 border border-rose-500/30 text-rose-200 text-xs sm:text-sm leading-relaxed space-y-2">
+            <strong className="text-rose-300 flex items-center gap-1.5 font-bold">
+              <span>🤦‍♂️</span> Why It Failed:
+            </strong>
+            <p>{story.theProblemWithoutIt.description}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-6 rounded-2xl bg-slate-900/80 border border-emerald-500/30 space-y-4 shadow-xl">
+        <div className="flex items-center justify-between flex-wrap gap-2">
+          <div className="flex items-center gap-2 text-emerald-400 font-bold text-sm tracking-wide uppercase">
+            <CheckCircle2 className="w-4 h-4" /> 3. Enter The Solution — Production Protocol
+          </div>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-emerald-950/80 text-emerald-300 border border-emerald-500/40 font-mono font-semibold">
+            Clean Contract
+          </span>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-center">
+          <div className="p-4 rounded-xl bg-slate-950 border border-slate-800 font-mono text-xs overflow-x-auto text-emerald-300 leading-relaxed">
+            <pre><code>{story.theSolution.codeSnippet}</code></pre>
+          </div>
+
+          <div className="p-4 rounded-xl bg-emerald-950/30 border border-emerald-500/30 text-emerald-200 text-xs sm:text-sm leading-relaxed space-y-2">
+            <strong className="text-emerald-300 flex items-center gap-1.5 font-bold">
+              <span>🪄</span> How It Works In Plain English:
+            </strong>
+            <p>{story.theSolution.description}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 shadow-xl">
+        <div className="flex items-center gap-2 text-cyan-400 font-bold text-sm tracking-wide uppercase">
+          <Layers className="w-4 h-4" /> 4. Step-by-Step Protocol Flow
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+          {story.visualSteps.map((step, idx) => (
+            <div
+              key={idx}
+              onClick={() => sounds.playClick()}
+              className="p-4 rounded-xl bg-slate-950 border border-slate-800 relative group hover:border-cyan-500/50 hover:bg-slate-900/40 cursor-pointer transition-all"
+            >
+              <div className="text-[10px] font-mono font-bold text-slate-500 mb-1 flex items-center justify-between">
+                <span>STEP 0{idx + 1}</span>
+                <span className="text-[9px] text-cyan-500 opacity-0 group-hover:opacity-100 transition-opacity">Inspect ➔</span>
+              </div>
+              <div className="font-bold text-xs sm:text-sm text-slate-100 mb-1">
+                {step.label}
+              </div>
+              <div className="text-xs text-cyan-400 font-mono">
+                {step.sublabel}
+              </div>
+              {idx < story.visualSteps.length - 1 && (
+                <div className="hidden lg:block absolute -right-2 top-1/2 -translate-y-1/2 z-10 text-slate-600">
+                  <ArrowRight className="w-4 h-4" />
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className="p-6 rounded-2xl bg-slate-900/80 border border-slate-800 space-y-4 shadow-xl">
+        <div className="flex items-center gap-2 text-amber-400 font-bold text-sm tracking-wide uppercase">
+          <Lightbulb className="w-4 h-4" /> 5. Real-World Metaphors &amp; Mental Models
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {story.realLifeExamples.map((ex, idx) => (
+            <div
+              key={idx}
+              className="p-4 rounded-xl bg-slate-950 border border-slate-800 space-y-2 hover:border-amber-500/40 transition-colors"
+            >
+              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs sm:text-sm">
+                <span className="text-base">{ex.icon}</span>
+                <span>{ex.title}</span>
+              </div>
+              <p className="text-xs text-slate-300 leading-relaxed">
+                {ex.desc}
+              </p>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+};

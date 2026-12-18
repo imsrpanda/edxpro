@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+  <meta charset="<?php bloginfo('charset'); ?>">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <?php wp_head(); ?>
+</head>
+<body <?php body_class(); ?>>
+
+<?php
+$view        = isset($_GET['view']) ? sanitize_text_field($_GET['view']) : '';
+$track_token = isset($_GET['track']) ? sanitize_text_field($_GET['track']) : '';
+$table_no    = isset($_GET['table']) ? sanitize_text_field($_GET['table']) : '';
+$vendor_slug = isset($_GET['vendor']) ? sanitize_title($_GET['vendor']) : '';
+$vendors     = get_option('orbitdine_vendors', []);
+$vendor_info = ($vendor_slug && isset($vendors[$vendor_slug])) ? $vendors[$vendor_slug] : null;
+
+if (function_exists('dokan_is_store_page') && dokan_is_store_page()) {
+  $store_slug = get_query_var('store');
+  $store_user = $store_slug ? get_user_by('slug', $store_slug) : get_userdata(get_query_var('author'));
+  if ($store_user) {
+    $store_info  = function_exists('dokan_get_store_info') ? dokan_get_store_info($store_user->ID) : [];
+    $vendor_info = [
+      'name' => !empty($store_info['store_name']) ? $store_info['store_name'] : $store_user->display_name,
+      'slug' => $store_user->user_nicename,
+    ];
+  }
+} elseif ($vendor_slug && !$vendor_info) {
+  $u = get_user_by('slug', $vendor_slug);
+  if ($u) {
+    $store_info  = function_exists('dokan_get_store_info') ? dokan_get_store_info($u->ID) : [];
+    $vendor_info = [
+      'name' => !empty($store_info['store_name']) ? $store_info['store_name'] : $u->display_name,
+      'slug' => $u->user_nicename,
+    ];
+  }
+}
+
+$is_menu     = ($view === 'demo' || $vendor_info !== null);
+?>
+
+<header class="od-header">
+  <div class="od-brand">
+    <a href="<?php echo esc_url(home_url('/')); ?>">
+      <?php echo $vendor_info ? esc_html($vendor_info['name']) : 'Orbit<span>Dine</span>'; ?>
+    </a>
+    <?php if ($table_no): ?>
+      <span class="od-table-badge">Table #<?php echo esc_html($table_no); ?></span>
+    <?php endif; ?>
+  </div>
+  <div class="od-header-actions">
+    <?php if ($is_menu): ?>
+      <?php if ($view === 'demo' && !$vendor_info && !$table_no): ?>
+        <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=register')); ?>">+ Register Restaurant</a>
+      <?php endif; ?>
+      <button class="od-cart-btn" id="odOpenCart">Cart (<span id="odCartCount">0</span>)</button>
+    <?php elseif ($view === 'register' || $track_token): ?>
+      <a class="od-nav-btn" href="<?php echo esc_url(home_url('/')); ?>">← Home</a>
+      <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>">Try Live Demo</a>
+    <?php else: ?>
+      <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>">Live Demo</a>
+      <a class="od-cart-btn" href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Your Restaurant</a>
+    <?php endif; ?>
+  </div>
+</header>
+
+<main class="od-container">
+
+  <?php if ($view === 'register'): ?>
+    <section class="od-wizard-wrap">
+      <div class="od-stepper">
+        <div class="od-step-pill active" id="stepPill1">1. Vendor Account</div>
+        <div class="od-step-pill" id="stepPill2">2. Restaurant Info</div>
+        <div class="od-step-pill" id="stepPill3">3. Demo & Store Setup</div>
+      </div>
+
+      <div class="od-panel" id="odStep1">
+        <h2>Register Your Restaurant</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:4px;">Create your free vendor account to launch your 360° menu, Table QR codes, and WhatsApp order tracker.</p>
+        <div class="od-form-grid">
+          <div><label class="od-label">Owner / Manager Name</label><input class="od-input" id="regOwner" type="text" placeholder="e.g. Rahul Sharma"></div>
+          <div><label class="od-label">Email Address</label><input class="od-input" id="regEmail" type="email" placeholder="owner@myrestaurant.in"></div>
+          <div><label class="od-label">Password</label><input class="od-input" id="regPass" type="password" placeholder="Create a strong password"></div>
+        </div>
+        <button class="od-btn-primary" id="toStep2Btn">Next: Restaurant Details →</button>
+      </div>
+
+      <div class="od-panel od-hidden" id="odStep2">
+        <h2>Tell Us About Your Restaurant</h2>
+        <p style="color:var(--muted);font-size:0.9rem;margin-top:4px;">We'll build your live storefront demo and generate your Table QR links.</p>
+        <div class="od-form-grid">
+          <div><label class="od-label">Restaurant Name</label><input class="od-input" id="regRestName" type="text" placeholder="e.g. Spice Route Kitchen"></div>
+          <div><label class="od-label">WhatsApp Number (for free alerts)</label><input class="od-input" id="regWhatsApp" type="tel" placeholder="9876543210"></div>
+          <div><label class="od-label">Cuisine Type</label><input class="od-input" id="regCuisine" type="text" placeholder="e.g. North Indian, Cafe, Fast Food"></div>
+          <div><label class="od-label">Number of Tables</label><input class="od-input" id="regTables" type="number" min="1" max="100" value="8"></div>
+          <div>
+            <label class="od-label">Order Service Mode</label>
+            <select class="od-input" id="regMode">
+              <option value="both">Both Dine-In (Table QR) & Self-Pickup</option>
+              <option value="pickup">Self-Pickup Counter Only</option>
+              <option value="dine_in">Dine-In Table Service Only</option>
+            </select>
+          </div>
+        </div>
+        <div style="display:flex;gap:12px;margin-top:8px;">
+          <button class="od-nav-btn" id="backToStep1Btn">← Back</button>
+          <button class="od-btn-primary" id="submitVendorBtn">Complete Registration & Build Demo →</button>
+        </div>
+        <p id="regError" style="color:#ef4444;font-size:0.85rem;margin-top:10px;"></p>
+      </div>
+
+      <div class="od-panel od-hidden" id="odStep3">
+        <span class="od-table-badge">🎉 Store Created Successfully</span>
+        <h2 style="margin-top:12px;" id="setupStoreTitle">Your Store Is Ready!</h2>
+        <div class="od-setup-grid">
+          <div class="od-setup-card">
+            <h4>1. Your Live Storefront Link</h4>
+            <div class="od-link-box" id="setupStoreUrl"></div>
+            <a class="od-btn-primary" id="previewDemoBtn" target="_blank" style="padding:9px 18px;font-size:0.85rem;">Open Live Demo Page ↗</a>
+          </div>
+          <div class="od-setup-card">
+            <h4>2. Sample Table QR Links</h4>
+            <div class="od-qr-row" id="setupQrLinks"></div>
+          </div>
+          <div class="od-setup-card">
+            <h4>3. How to Add Your Menu Items</h4>
+            <ol>
+              <li>Open your WP / Dokan Vendor Dashboard.</li>
+              <li>Add a Simple Product (dish name, photo, price).</li>
+              <li>Fill <code>main_ingredients</code> (comma-separated) for the 360° sun/clock menu.</li>
+            </ol>
+          </div>
+          <div class="od-setup-card">
+            <h4>4. Counter & WhatsApp Flow (₹0 Cost)</h4>
+            <ul>
+              <li>Place counter orders from a tablet using your store URL.</li>
+              <li>Customers track via a private link with a manual <strong>Refresh</strong> button.</li>
+              <li>Tap the green WhatsApp button to send ready alerts via <code>wa.me</code>.</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  <?php elseif ($track_token): ?>
+    <section class="od-track-card" data-token="<?php echo esc_attr($track_token); ?>">
+      <p style="color:var(--muted);font-size:0.85rem;">Live Order Tracker</p>
+      <h1 id="odTrackOrderNo" style="font-size:1.7rem;margin:6px 0;">Order #...</h1>
+      <div class="od-progress-ring" id="odProgressRing" style="--pct: 35%;">
+        <div class="od-progress-inner">
+          <div id="odTrackEmoji" style="font-size:2rem;">🔥</div>
+          <div id="odTrackLabel" style="font-weight:800;font-size:0.95rem;margin-top:4px;">Preparing</div>
+        </div>
+      </div>
+      <p id="odTrackMeta" style="color:var(--muted);font-size:0.88rem;margin-top:8px;">Tap Refresh to check the latest kitchen status.</p>
+      <button class="od-refresh-btn" id="odRefreshBtn"><span id="odRefreshIcon">↻</span> Refresh Status</button>
+      <div id="odWhatsappWrap"></div>
+      <p id="odLastChecked" style="color:var(--muted);font-size:0.78rem;margin-top:14px;"></p>
+    </section>
+
+  <?php elseif ($is_menu): ?>
+    <section class="od-hero">
+      <div>
+        <h1><?php echo $vendor_info ? esc_html($vendor_info['name'] . ' — Live Menu') : 'Interactive Customer Demo Menu'; ?></h1>
+        <p>Hover or tap any square dish to morph it into a glowing sun/clock with its ingredients orbiting around it. Tap any ingredient to toggle it off, then add straight to cart.</p>
+      </div>
+      <div class="od-mode-switch" id="odModeSwitch">
+        <button class="od-mode-btn <?php echo $table_no ? 'active' : ''; ?>" data-mode="dine_in">Dine-In (Table)</button>
+        <button class="od-mode-btn <?php echo !$table_no ? 'active' : ''; ?>" data-mode="pickup">Self-Pickup</button>
+      </div>
+    </section>
+
+    <div class="od-filters" id="odFilters">
+      <button class="od-filter-pill active" data-filter="all">All Dishes</button>
+      <button class="od-filter-pill" data-filter="veg">Veg</button>
+      <button class="od-filter-pill" data-filter="spicy">Spicy</button>
+      <button class="od-filter-pill" data-filter="protein">High Protein</button>
+    </div>
+
+    <div class="od-grid" id="odMenuGrid"></div>
+
+  <?php elseif (!is_front_page() && (is_page() || is_singular())): ?>
+    <section class="od-panel" style="margin: 24px 0;">
+      <?php
+      while (have_posts()) :
+        the_post();
+        the_content();
+      endwhile;
+      ?>
+    </section>
+
+  <?php else: ?>
+    <section class="od-landing-hero">
+      <div class="od-eyebrow">⚡ Zero Monthly Fees • Built for Modern Restaurants</div>
+      <h1>Turn Every Table Into an <span class="od-gradient-text">Interactive Ordering Experience</span></h1>
+      <p>Launch your restaurant's own QR ordering menu with a 360° sun/clock ingredient customizer, private order tracking links, and instant WhatsApp pickup alerts—without paying Firebase or aggregator commissions.</p>
+      <div class="od-cta-stack">
+        <a class="od-btn-primary od-cta-primary-lg" href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Your Restaurant Free →</a>
+        <a class="od-btn-secondary" href="<?php echo esc_url(home_url('/?view=demo')); ?>">👀 See Live Customer Demo (Order & Track)</a>
+      </div>
+
+      <div class="od-stats-bar">
+        <div class="od-stat-card"><div class="od-stat-num">₹0</div><div class="od-stat-lbl">Firebase / API Fees</div></div>
+        <div class="od-stat-card"><div class="od-stat-num">360°</div><div class="od-stat-lbl">Sun/Clock Menu</div></div>
+        <div class="od-stat-card"><div class="od-stat-num">2 Min</div><div class="od-stat-lbl">Restaurant Setup</div></div>
+        <div class="od-stat-card"><div class="od-stat-num">1-Click</div><div class="od-stat-lbl">Free WhatsApp Alerts</div></div>
+      </div>
+    </section>
+
+    <div class="od-section-title">
+      <h2>Everything Your Restaurant Needs</h2>
+      <p>Designed for both dine-in table service and fast self-pickup counters.</p>
+    </div>
+    <section class="od-feature-grid">
+      <div class="od-feature-card">
+        <div class="od-feature-icon">☀️</div>
+        <h3>Sun / Clock Morph Menu</h3>
+        <p>Square dishes smoothly transform into a glowing circular sun with orbiting ingredients on hover or tap—customize right inside the card.</p>
+      </div>
+      <div class="od-feature-card">
+        <div class="od-feature-icon">📱</div>
+        <h3>Table QR & Counter Flow</h3>
+        <p>Print unique QR links per table or enter walk-in orders from a billing tablet. Both generate the exact same private tracking link.</p>
+      </div>
+      <div class="od-feature-card">
+        <div class="od-feature-icon">🔄</div>
+        <h3>Manual-Refresh Order Tracker</h3>
+        <p>Customers get a clean circular progress ring with a spinning Refresh button—real-time feel with zero paid WebSocket bills.</p>
+      </div>
+      <div class="od-feature-card">
+        <div class="od-feature-icon">💬</div>
+        <h3>Free WhatsApp Ready Alerts</h3>
+        <p>Tap one button when food is ready to open WhatsApp with the customer's order number and tracking link pre-filled.</p>
+      </div>
+    </section>
+
+    <div class="od-section-title">
+      <h2>How It Works</h2>
+      <p>Go live in four simple steps.</p>
+    </div>
+    <section class="od-flow-grid">
+      <div class="od-flow-step"><div class="od-flow-num">Step 01</div><h4>Register Free</h4><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Enter your restaurant info, tables count, and WhatsApp number.</p></div>
+      <div class="od-flow-step"><div class="od-flow-num">Step 02</div><h4>Get Store & QR Links</h4><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Instantly receive your live demo page and table-specific QR URLs.</p></div>
+      <div class="od-flow-step"><div class="od-flow-num">Step 03</div><h4>Add Your Dishes</h4><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Upload simple products and comma-separated ingredients in WP/Dokan.</p></div>
+      <div class="od-flow-step"><div class="od-flow-num">Step 04</div><h4>Accept & Track Orders</h4><p style="font-size:0.86rem;color:var(--muted);margin-top:4px;">Customers order, refresh their live status, and get notified on WhatsApp.</p></div>
+    </section>
+  <?php endif; ?>
+
+</main>
+
+<aside class="od-drawer" id="odCartDrawer">
+  <div style="display:flex;justify-content:space-between;align-items:center;">
+    <h2>Your Order</h2>
+    <button class="od-close" id="odCloseCart">×</button>
+  </div>
+  <div class="od-drawer-items" id="odCartItems"></div>
+  <div>
+    <input class="od-input" id="odCustName" type="text" placeholder="Your Name" required>
+    <input class="od-input" id="odCustPhone" type="tel" placeholder="WhatsApp Number (e.g. 9876543210)" required>
+    <input class="od-input" id="odTableInput" type="text" placeholder="Table # (optional for pickup)" value="<?php echo esc_attr($table_no); ?>">
+    <button class="od-btn-primary" id="odPlaceOrderBtn" style="width:100%;">Place Order & Get Track Link</button>
+  </div>
+</aside>
+
+<?php wp_footer(); ?>
+</body>
+</html>
