@@ -1708,6 +1708,22 @@ add_action('wp_footer', function () {
         }
       }
 
+      function alignDokanMain() {
+        if (isDashboardOverview() || document.querySelector('.od-custom-tab-wrap')) return;
+        const main = document.querySelector('#dokan-vendor-dashboard-root main') ||
+                     document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
+        if (!main) return;
+        const bounds = getDashboardChromeBounds();
+        const r = main.getBoundingClientRect();
+        if (bounds.sidebarRight > 0 && r.left < bounds.sidebarRight + 8) {
+          main.style.marginLeft = Math.round(bounds.sidebarRight + 16) + 'px';
+          main.style.width = 'auto';
+        }
+        if (bounds.headerBottom > 0 && r.top < bounds.headerBottom + 8) {
+          main.style.paddingTop = Math.round(bounds.headerBottom + 16) + 'px';
+        }
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         let lastHref = window.location.href;
         function syncAll() {
@@ -1715,6 +1731,7 @@ add_action('wp_footer', function () {
           updateSidebarIcons();
           mountCommandCenter();
           mountCustomTab();
+          alignDokanMain();
         }
         syncAll();
         setTimeout(syncAll, 600);
