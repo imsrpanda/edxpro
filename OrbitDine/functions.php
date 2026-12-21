@@ -1711,37 +1711,30 @@ add_action('wp_footer', function () {
       function alignDokanMain() {
         if (isDashboardOverview() || document.querySelector('.od-custom-tab-wrap')) return;
         const main = document.querySelector('#dokan-vendor-dashboard-root main') ||
+                     document.querySelector('#dokan-vendor-dashboard-root [role="main"]') ||
                      document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
         if (!main) return;
         const bounds = getDashboardChromeBounds();
-        const cs = window.getComputedStyle(main);
-        const r = main.getBoundingClientRect();
+        if (bounds.sidebarRight === 0 && bounds.headerBottom === 0) return;
 
-        // Check effective left (element left + internal padding-left) so we don't double-offset Tailwind pl-*
-        const effectiveLeft = r.left + parseFloat(cs.paddingLeft || '0');
-        if (bounds.sidebarRight > 0 && effectiveLeft < bounds.sidebarRight + 8) {
-          main.style.paddingLeft = Math.round(bounds.sidebarRight + 20 - r.left) + 'px';
-        }
-        main.style.marginLeft = '';
+        const op = main.offsetParent || document.body;
+        const opRect = op.getBoundingClientRect();
+        const targetLeft = Math.round((bounds.sidebarRight + 20) - opRect.left);
+        const targetTop = Math.round((bounds.headerBottom + 20) - opRect.top);
+        const targetWidth = Math.max(280, Math.round(document.documentElement.clientWidth - bounds.sidebarRight - 40));
 
-        // Check effective top and collapse any excess top gap (e.g. on Orders page)
-        const effectiveTop = r.top + parseFloat(cs.paddingTop || '0');
-        if (bounds.headerBottom > 0 && effectiveTop < bounds.headerBottom + 8) {
-          main.style.paddingTop = Math.round(bounds.headerBottom + 20 - r.top) + 'px';
-        } else if (bounds.headerBottom > 0 && r.top > bounds.headerBottom + 60) {
-          let el = main;
-          for (let i = 0; i < 4 && el && el !== document.body; i++) {
-            const ecs = window.getComputedStyle(el);
-            if (ecs.justifyContent === 'center') el.style.justifyContent = 'flex-start';
-            if (parseFloat(ecs.paddingTop || '0') > bounds.headerBottom + 60) {
-              el.style.paddingTop = Math.round(bounds.headerBottom + 20) + 'px';
-            }
-            if (parseFloat(ecs.marginTop || '0') > 60) {
-              el.style.marginTop = '0px';
-            }
-            el = el.parentElement;
-          }
-        }
+        main.style.setProperty('position', 'absolute', 'important');
+        main.style.setProperty('left', targetLeft + 'px', 'important');
+        main.style.setProperty('top', targetTop + 'px', 'important');
+        main.style.setProperty('width', targetWidth + 'px', 'important');
+        main.style.setProperty('max-width', targetWidth + 'px', 'important');
+        main.style.setProperty('margin', '0 0 40px 0', 'important');
+        main.style.setProperty('padding', '24px', 'important');
+        main.style.setProperty('background', '#f8fafc', 'important');
+        main.style.setProperty('color', '#1e293b', 'important');
+        main.style.setProperty('border-radius', '18px', 'important');
+        main.style.setProperty('box-shadow', '0 16px 40px rgba(0, 0, 0, 0.35)', 'important');
+        main.style.setProperty('z-index', '15', 'important');
       }
 
       document.addEventListener('DOMContentLoaded', function () {
@@ -1764,6 +1757,7 @@ add_action('wp_footer', function () {
           if (el) positionCommandCenter(el);
           const tab = document.querySelector('.od-custom-tab-wrap.od-cc-floating');
           if (tab) positionCommandCenter(tab);
+          alignDokanMain();
         });
         window.addEventListener('popstate', function () {
           setTimeout(syncAll, 150);
