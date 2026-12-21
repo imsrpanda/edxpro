@@ -781,13 +781,28 @@ add_action('init', function () {
 add_action('dokan_load_custom_template', function ($query_vars) {
     if (!isset($query_vars['menu-dishes'])) return;
 
-    $user_id = get_current_user_id();
-    $cats    = taxonomy_exists('product_cat')
+    $user_id   = get_current_user_id();
+    $dish_page = max(1, intval($_GET['dish_page'] ?? 1));
+    $per_page  = 25;
+    $cats      = taxonomy_exists('product_cat')
         ? get_terms(['taxonomy' => 'product_cat', 'hide_empty' => false])
         : [];
-    $dishes  = class_exists('WooCommerce')
-        ? wc_get_products(['author' => $user_id, 'limit' => 50, 'status' => ['publish', 'draft', 'pending']])
-        : [];
+
+    $dishes      = [];
+    $total_dishes = 0;
+    $total_pages  = 1;
+    if (class_exists('WooCommerce')) {
+        $results = wc_get_products([
+            'author'   => $user_id,
+            'limit'    => $per_page,
+            'page'     => $dish_page,
+            'paginate' => true,
+            'status'   => ['publish', 'draft', 'pending'],
+        ]);
+        $dishes       = $results->products ?? [];
+        $total_dishes = (int) ($results->total ?? count($dishes));
+        $total_pages  = max(1, (int) ($results->max_num_pages ?? 1));
+    }
 
     if (function_exists('dokan_get_template_part')) {
         do_action('dokan_dashboard_wrap_start');
@@ -798,14 +813,29 @@ add_action('dokan_load_custom_template', function ($query_vars) {
     ?>
     <style>
       .od-dish-wrap { padding: 20px; color: #1e293b; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-      .od-dish-card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+      .od-dish-card {
+        background: linear-gradient(180deg, #ffffff 0%, #fffaf5 100%);
+        border: 1px solid rgba(255, 107, 53, 0.25); border-top: 4px solid #ff6b35;
+        border-radius: 16px; padding: 22px; margin-bottom: 22px;
+        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.18);
+      }
       .od-dish-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
       .od-dish-lbl { display: block; font-size: 12px; font-weight: 700; color: #334155 !important; margin-bottom: 6px; text-transform: uppercase; }
       .od-dish-inp { width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; color: #0f172a !important; background: #fff; }
-      .od-dish-btn { background: #7047eb; color: #fff !important; border: none; padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; }
+      .od-dish-inp:focus { outline: none; border-color: #ff6b35; box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.14); }
+      .od-dish-btn {
+        background: linear-gradient(135deg, #ff6b35, #ff9f1c); color: #fff !important;
+        border: none; padding: 11px 22px; border-radius: 999px; font-weight: 700; cursor: pointer;
+        box-shadow: 0 6px 18px rgba(255, 107, 53, 0.32); transition: transform 0.2s, box-shadow 0.2s;
+      }
+      .od-dish-btn:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(255, 107, 53, 0.42); }
       .od-dish-btn:disabled { opacity: 0.6; cursor: not-allowed; }
       .od-dish-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
-      .od-dish-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
+      .od-dish-item {
+        background: #fff; border: 1px solid #e2e8f0; border-radius: 14px; overflow: hidden;
+        display: flex; flex-direction: column; transition: transform 0.2s, border-color 0.2s, box-shadow 0.2s;
+      }
+      .od-dish-item:hover { transform: translateY(-3px); border-color: #ff9f1c; box-shadow: 0 12px 26px rgba(0, 0, 0, 0.22); }
       .od-dish-item img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
       .od-dish-item-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
       .od-chip-box {
@@ -813,14 +843,14 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         width: 100%; min-height: 44px; padding: 7px 10px;
         border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: text;
       }
-      .od-chip-box:focus-within { border-color: #7047eb; box-shadow: 0 0 0 3px rgba(112, 71, 235, 0.12); }
+      .od-chip-box:focus-within { border-color: #ff6b35; box-shadow: 0 0 0 3px rgba(255, 107, 53, 0.14); }
       .od-chip {
         display: inline-flex; align-items: center; gap: 6px;
-        background: #ede9fe; color: #4c1d95 !important; border: 1px solid #c4b5fd;
+        background: #fff7ed; color: #9a3412 !important; border: 1px solid #fdba74;
         border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600;
       }
       .od-chip-x {
-        background: none; border: none; color: #6d28d9 !important; cursor: pointer;
+        background: none; border: none; color: #ea580c !important; cursor: pointer;
         font-size: 15px; line-height: 1; padding: 0 2px; font-weight: 800;
       }
       .od-chip-x:hover { color: #dc2626 !important; }
@@ -837,8 +867,24 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
         cursor: pointer; transition: 0.15s;
       }
-      .od-preset-pill:hover { border-color: #7047eb; background: #f5f3ff; }
-      .od-preset-pill.selected { background: #7047eb; color: #fff !important; border-color: #7047eb; }
+      .od-preset-pill:hover { border-color: #2ec4b6; background: #f0fdfa; }
+      .od-preset-pill.selected { background: linear-gradient(135deg, #ff6b35, #ff9f1c); color: #fff !important; border-color: #ff6b35; }
+      .od-pager {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 12px; margin-top: 20px; padding: 14px 18px;
+        background: #141722; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 14px; color: #cbd5e1;
+      }
+      .od-pager-links { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+      .od-page-btn {
+        padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700;
+        text-decoration: none; background: #1d2130; color: #f8fafc !important;
+        border: 1px solid rgba(255, 255, 255, 0.1); transition: 0.2s;
+      }
+      .od-page-btn:hover { border-color: #2ec4b6; color: #2ec4b6 !important; }
+      .od-page-btn.active {
+        background: linear-gradient(135deg, #ff6b35, #ff9f1c); color: #fff !important;
+        border-color: transparent; box-shadow: 0 4px 12px rgba(255, 107, 53, 0.35);
+      }
     </style>
 
     <div class="od-dish-wrap od-custom-tab-wrap">
@@ -908,7 +954,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         </form>
       </div>
 
-      <h3 style="margin:0 0 12px;color:#f8fafc;">Your Menu Dishes (<?php echo count($dishes); ?>)</h3>
+      <h3 style="margin:0 0 12px;color:#f8fafc;">Your Menu Dishes (<?php echo $total_dishes; ?>)</h3>
       <div class="od-dish-list">
         <?php foreach ($dishes as $d):
           $d_id    = $d->get_id();
@@ -958,6 +1004,29 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           </div>
         <?php endforeach; ?>
       </div>
+
+      <?php if ($total_dishes > 0):
+        $start_idx = (($dish_page - 1) * $per_page) + 1;
+        $end_idx   = min($total_dishes, $dish_page * $per_page);
+        $base_page_url = function_exists('dokan_get_navigation_url') ? dokan_get_navigation_url('menu-dishes') : home_url('/dashboard/menu-dishes/');
+      ?>
+        <div class="od-pager">
+          <span style="font-size:12.5px;">Showing <?php echo $start_idx; ?>–<?php echo $end_idx; ?> of <?php echo $total_dishes; ?> dishes • 25 per page</span>
+          <?php if ($total_pages > 1): ?>
+            <div class="od-pager-links">
+              <?php if ($dish_page > 1): ?>
+                <a class="od-page-btn" href="<?php echo esc_url(add_query_arg('dish_page', $dish_page - 1, $base_page_url)); ?>">← Prev</a>
+              <?php endif; ?>
+              <?php for ($p = 1; $p <= $total_pages; $p++): ?>
+                <a class="od-page-btn <?php echo $p === $dish_page ? 'active' : ''; ?>" href="<?php echo esc_url(add_query_arg('dish_page', $p, $base_page_url)); ?>"><?php echo $p; ?></a>
+              <?php endfor; ?>
+              <?php if ($dish_page < $total_pages): ?>
+                <a class="od-page-btn" href="<?php echo esc_url(add_query_arg('dish_page', $dish_page + 1, $base_page_url)); ?>">Next →</a>
+              <?php endif; ?>
+            </div>
+          <?php endif; ?>
+        </div>
+      <?php endif; ?>
     </div>
 
     <script>
@@ -1250,11 +1319,47 @@ add_action('init', function () {
     unregister_taxonomy_for_object_type('product_brand', 'product');
 }, 99);
 
+// Default Dokan Orders listing to 25 per page
+add_filter('dokan_orders_per_page', function () {
+    return 25;
+}, 99);
+
+add_filter('dokan_get_seller_orders_args', function ($args) {
+    $args['limit'] = 25;
+    return $args;
+}, 99);
+
+// Default Dokan Products listing to 25 per page
+add_filter('dokan_product_listing_post_per_page', function () {
+    return 25;
+}, 99);
+
+add_filter('dokan_product_listing_query', function ($args) {
+    $args['posts_per_page'] = 25;
+    return $args;
+}, 99);
+
 // 6. OrbitDine Vendor Dashboard styling + Chef Command Center UI
 add_action('wp_head', function () {
     if (!is_user_logged_in()) return;
     ?>
     <style>
+      #dokan-vendor-dashboard-root main,
+      .dokan-dashboard-wrap .dokan-dashboard-content {
+        border-top: 4px solid #ff6b35 !important;
+      }
+      #dokan-vendor-dashboard-root main thead th,
+      .dokan-dashboard-content table thead th {
+        background: #fff7ed !important;
+        color: #9a3412 !important;
+      }
+      .dokan-btn-theme,
+      a.dokan-btn-theme,
+      button.dokan-btn-theme {
+        background: linear-gradient(135deg, #ff6b35, #ff9f1c) !important;
+        border-color: #ff6b35 !important;
+        color: #fff !important;
+      }
       #dokan-vendor-dashboard-root main,
       #dokan-vendor-dashboard-root form,
       #dokan-vendor-dashboard-root [class*="bg-white"] {
@@ -1520,6 +1625,24 @@ add_action('wp_footer', function () {
     ?>
     <script>
     (function () {
+      // Default Dokan React orders/products REST requests to 25 per page
+      if (window.fetch) {
+        const origFetch = window.fetch.bind(window);
+        window.fetch = function (input, init) {
+          try {
+            const urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+            if (urlStr && urlStr.includes('/dokan/v') && (urlStr.includes('/orders') || urlStr.includes('/products'))) {
+              const u = new URL(urlStr, window.location.origin);
+              if (!u.searchParams.has('per_page') || u.searchParams.get('per_page') === '10') {
+                u.searchParams.set('per_page', '25');
+                input = typeof input === 'string' ? u.toString() : new Request(u.toString(), input);
+              }
+            }
+          } catch (e) {}
+          return origFetch(input, init);
+        };
+      }
+
       const keepWords = ['title', 'price', 'sale price', 'cost', 'categories', 'category', 'description', 'ingredient', 'feature image', 'status', 'visibility'];
 
       function isSafeToHide(el) {
@@ -1574,6 +1697,15 @@ add_action('wp_footer', function () {
         root.querySelectorAll('a[href*="/withdraw"], a[href*="/settings/payment"]').forEach(function (link) {
           const item = link.closest('li') || link;
           item.style.display = 'none';
+        });
+
+        // 6. Hide "Add new product" button on Products page (vendors use Add Dishes instead)
+        root.querySelectorAll('a, button').forEach(function (el) {
+          const t = (el.textContent || '').trim().toLowerCase();
+          const href = (el.getAttribute('href') || '').toLowerCase();
+          if (t === 'add new product' || t.includes('add new product') || href.includes('new-product') || el.classList.contains('dokan-add-product-link')) {
+            el.style.display = 'none';
+          }
         });
       }
 
