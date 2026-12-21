@@ -1110,14 +1110,16 @@ add_action('wp_head', function () {
         color: #1e293b;
       }
       body.od-is-overview #dokan-vendor-dashboard-root main {
-        display: flex !important;
-        flex-direction: column !important;
-        justify-content: flex-start !important;
-        align-items: stretch !important;
+        display: none !important;
       }
-      body.od-is-overview #dokan-vendor-dashboard-root main > *:not(#odVendorCommandCenter),
       body.od-is-overview .dokan-dashboard-wrap .dokan-dashboard-content > *:not(#odVendorCommandCenter) {
         display: none !important;
+      }
+      #odVendorCommandCenter.od-cc-floating {
+        position: absolute;
+        z-index: 15;
+        margin-bottom: 40px;
+        transition: left 0.2s ease;
       }
       .od-cc-banner {
         position: relative;
@@ -1594,6 +1596,29 @@ add_action('wp_footer', function () {
         }
       }
 
+      function positionCommandCenter(wrap) {
+        const reactRoot = document.getElementById('dokan-vendor-dashboard-root');
+        if (!reactRoot || !wrap.classList.contains('od-cc-floating')) return;
+
+        let sidebarRight = 0;
+        let headerBottom = 0;
+
+        reactRoot.querySelectorAll('aside, nav, header, div').forEach(function (el) {
+          const r = el.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          if (r.left <= 5 && r.height > 250 && r.width >= 48 && r.width <= 320) {
+            if (r.right > sidebarRight) sidebarRight = r.right;
+          }
+          if (r.top <= 5 && r.height >= 40 && r.height <= 115 && r.width > 300) {
+            if (r.bottom > headerBottom) headerBottom = r.bottom;
+          }
+        });
+
+        wrap.style.left = Math.round(sidebarRight + 20) + 'px';
+        wrap.style.top = Math.round(headerBottom + 20) + 'px';
+        wrap.style.right = '20px';
+      }
+
       async function mountCommandCenter() {
         const existing = document.getElementById('odVendorCommandCenter');
         if (!isDashboardOverview()) {
@@ -1601,13 +1626,15 @@ add_action('wp_footer', function () {
           if (existing) existing.style.display = 'none';
           return;
         }
-        const container = document.querySelector('#dokan-vendor-dashboard-root main') ||
-                          document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
+        const reactRoot = document.getElementById('dokan-vendor-dashboard-root');
+        const classicContainer = document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
+        const container = reactRoot ? document.body : classicContainer;
         if (!container) return;
 
         document.body.classList.add('od-is-overview');
         if (existing) {
           existing.style.display = 'block';
+          positionCommandCenter(existing);
           return;
         }
         try {
@@ -1620,6 +1647,11 @@ add_action('wp_footer', function () {
             cachedAnalytics = await res.json();
           }
           renderCommandCenter(container, cachedAnalytics);
+          const created = document.getElementById('odVendorCommandCenter');
+          if (created && reactRoot) {
+            created.classList.add('od-cc-floating');
+            positionCommandCenter(created);
+          }
         } catch (e) {}
       }
 
@@ -1631,6 +1663,10 @@ add_action('wp_footer', function () {
         setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 1500);
         document.addEventListener('click', function () {
           setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 250);
+        });
+        window.addEventListener('resize', function () {
+          const el = document.getElementById('odVendorCommandCenter');
+          if (el) positionCommandCenter(el);
         });
         window.addEventListener('popstate', function () {
           setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 150);
