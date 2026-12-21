@@ -954,7 +954,15 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         </form>
       </div>
 
-      <h3 style="margin:0 0 12px;color:#f8fafc;">Your Menu Dishes (<?php echo $total_dishes; ?>)</h3>
+      <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin:0 0 14px;">
+        <h3 style="margin:0;color:#f8fafc;">Your Menu Dishes (<?php echo $total_dishes; ?>)</h3>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
+          <input id="odDishSearch" type="search" placeholder="Search dishes..." style="padding:7px 12px;border-radius:999px;border:1px solid rgba(255,255,255,0.16);background:#141722;color:#f8fafc;font-size:13px;min-width:190px;outline:none;">
+          <button type="button" class="od-preset-pill selected od-dish-filter-btn" data-diet="all">All</button>
+          <button type="button" class="od-preset-pill od-dish-filter-btn" data-diet="veg">🟢 Veg</button>
+          <button type="button" class="od-preset-pill od-dish-filter-btn" data-diet="non_veg">🔴 Non-Veg</button>
+        </div>
+      </div>
       <div class="od-dish-list">
         <?php foreach ($dishes as $d):
           $d_id    = $d->get_id();
@@ -966,7 +974,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           $d_reg   = $d->get_regular_price() ?: $d->get_price();
           $d_sale  = $d->get_sale_price();
         ?>
-          <div class="od-dish-item">
+          <div class="od-dish-item" data-name="<?php echo esc_attr(strtolower($d->get_name())); ?>" data-diet="<?php echo esc_attr($d_diet); ?>">
             <img src="<?php echo esc_url($d_img); ?>" alt="<?php echo esc_attr($d->get_name()); ?>">
             <div class="od-dish-item-body">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
@@ -1258,6 +1266,25 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           if (res.ok) window.location.reload();
         });
       });
+      const dishSearch = document.getElementById('odDishSearch');
+      let activeDishDiet = 'all';
+      function filterDishCards() {
+        const q = (dishSearch ? dishSearch.value : '').trim().toLowerCase();
+        document.querySelectorAll('.od-dish-item').forEach(function (card) {
+          const nameOk = !q || (card.dataset.name || '').includes(q);
+          const dietOk = activeDishDiet === 'all' || card.dataset.diet === activeDishDiet;
+          card.style.display = (nameOk && dietOk) ? 'flex' : 'none';
+        });
+      }
+      if (dishSearch) dishSearch.addEventListener('input', filterDishCards);
+      document.querySelectorAll('.od-dish-filter-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          document.querySelectorAll('.od-dish-filter-btn').forEach(function (x) { x.classList.remove('selected'); });
+          b.classList.add('selected');
+          activeDishDiet = b.dataset.diet;
+          filterDishCards();
+        });
+      });
     })();
     </script>
     <?php
@@ -1283,9 +1310,13 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         echo '<div class="dokan-dashboard-content">';
     }
 
+    echo '<style>@media print { aside, header, nav, .od-no-print { display: none !important; } body { background: #fff !important; } .od-qr-wrap { position: static !important; border: none !important; background: #fff !important; color: #000 !important; } .od-qr-wrap * { color: #000 !important; } }</style>';
     echo '<div class="od-qr-wrap od-custom-tab-wrap" style="padding:24px;background:#0f121b;border:1px solid rgba(255,159,28,0.22);border-radius:22px;color:#f8fafc;">';
-    echo '<h2 style="margin:0 0 8px;color:#f8fafc;">Your Table Links &amp; QR Codes</h2>';
-    echo '<p style="color:#94a3b8;margin-bottom:10px;">Print any QR code below and place it on the matching table. Customers scanning it will automatically tag their table number.</p>';
+    echo '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:8px;">';
+    echo '<h2 style="margin:0;color:#f8fafc;">Your Table Links &amp; QR Codes</h2>';
+    echo '<button type="button" class="od-no-print" onclick="window.print()" style="background:linear-gradient(135deg,#ff6b35,#ff9f1c);color:#fff;border:none;padding:9px 18px;border-radius:999px;font-weight:700;cursor:pointer;">🖨️ Print All Table QRs</button>';
+    echo '</div>';
+    echo '<p class="od-no-print" style="color:#94a3b8;margin-bottom:10px;">Print any QR code below and place it on the matching table. Customers scanning it will automatically tag their table number.</p>';
     echo '<p style="margin-bottom:16px;"><strong>Main Menu / Counter Link:</strong> <a target="_blank" style="color:#2ec4b6;" href="' . esc_url($base_url) . '">' . esc_html($base_url) . '</a></p>';
     echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:16px;">';
 
@@ -1359,6 +1390,13 @@ add_action('wp_head', function () {
         background: linear-gradient(135deg, #ff6b35, #ff9f1c) !important;
         border-color: #ff6b35 !important;
         color: #fff !important;
+      }
+      #dokan-vendor-dashboard-root aside a[aria-current="page"],
+      #dokan-vendor-dashboard-root aside [class*="bg-purple"],
+      #dokan-vendor-dashboard-root aside [class*="bg-indigo"],
+      #dokan-vendor-dashboard-root aside .active {
+        background: linear-gradient(135deg, #ff6b35, #ff9f1c) !important;
+        color: #ffffff !important;
       }
       #dokan-vendor-dashboard-root main,
       #dokan-vendor-dashboard-root form,
@@ -1923,6 +1961,9 @@ add_action('wp_footer', function () {
           }
         });
 
+        if (window.innerWidth < 768 && sidebarRight > 120) {
+          sidebarRight = 0;
+        }
         return { sidebarRight: sidebarRight, headerBottom: headerBottom };
       }
 

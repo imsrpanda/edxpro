@@ -247,9 +247,10 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
 
     <div class="od-filters" id="odFilters">
       <button class="od-filter-pill active" data-filter="all">All Dishes</button>
-      <button class="od-filter-pill" data-filter="veg">Veg</button>
-      <button class="od-filter-pill" data-filter="spicy">Spicy</button>
-      <button class="od-filter-pill" data-filter="protein">High Protein</button>
+      <button class="od-filter-pill" data-filter="veg">🟢 Veg</button>
+      <button class="od-filter-pill" data-filter="non_veg">🔴 Non-Veg</button>
+      <button class="od-filter-pill" data-filter="spicy">🌶️ Spicy</button>
+      <button class="od-filter-pill" data-filter="protein">💪 High Protein</button>
     </div>
 
     <div class="od-grid" id="odMenuGrid"></div>
@@ -286,6 +287,37 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
         <div class="od-stat-card"><div class="od-stat-num">360°</div><div class="od-stat-lbl">Sun/Clock Menu</div></div>
         <div class="od-stat-card"><div class="od-stat-num">2 Min</div><div class="od-stat-lbl">Restaurant Setup</div></div>
         <div class="od-stat-card"><div class="od-stat-num">1-Click</div><div class="od-stat-lbl">Free WhatsApp Alerts</div></div>
+      </div>
+    </section>
+
+    <section class="od-preview-showcase">
+      <div class="od-section-title" style="margin:28px 0 22px;">
+        <h2>Try the 360° Sun/Clock Menu</h2>
+        <p>Hover or tap the dish below to see ingredients orbit in real time.</p>
+      </div>
+      <div style="max-width:340px;margin:0 auto;">
+        <article class="od-card od-preview-card">
+          <span class="od-diet-badge veg">🟢 VEG</span>
+          <div class="od-sun-stage">
+            <div class="od-sun-rays"></div>
+            <div class="od-clock-halo"></div>
+            <div class="od-dish-orb">
+              <img src="https://images.unsplash.com/photo-1567188040759-fb8a883dc6d8?auto=format&fit=crop&w=600&q=80" alt="Smoked Paneer Tikka Bowl">
+            </div>
+            <button type="button" class="od-orbit-ing" style="--tx:0px; --ty:-102px; transition-delay:0ms;">🧀 Paneer</button>
+            <button type="button" class="od-orbit-ing" style="--tx:88px; --ty:-51px; transition-delay:35ms;">🌶️ Red Chili</button>
+            <button type="button" class="od-orbit-ing" style="--tx:88px; --ty:51px; transition-delay:70ms;">🥛 Yogurt</button>
+            <button type="button" class="od-orbit-ing" style="--tx:0px; --ty:102px; transition-delay:105ms;">🌱 Mint</button>
+            <button type="button" class="od-orbit-ing" style="--tx:-88px; --ty:51px; transition-delay:140ms;">🫑 Bell Pepper</button>
+            <button type="button" class="od-orbit-ing" style="--tx:-88px; --ty:-51px; transition-delay:175ms;">✨ Masala</button>
+          </div>
+          <h3 class="od-card-title">Smoked Paneer Tikka Bowl</h3>
+          <div class="od-card-meta">Spice Hub • Hover/tap dish to customize ingredients</div>
+          <div class="od-card-footer">
+            <div><span class="od-price">₹249</span> <span class="od-old-price">₹289</span> <span class="od-off-badge">14% OFF</span></div>
+            <a class="od-explore-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>" style="text-decoration:none;">Try Full Demo →</a>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -330,12 +362,14 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
 
 </main>
 
+<div class="od-backdrop" id="odCartBackdrop"></div>
 <aside class="od-drawer" id="odCartDrawer">
   <div style="display:flex;justify-content:space-between;align-items:center;">
     <h2>Your Order</h2>
     <button class="od-close" id="odCloseCart">×</button>
   </div>
   <div class="od-drawer-items" id="odCartItems"></div>
+  <div class="od-cart-total-row" id="odCartTotal"></div>
   <div>
     <input class="od-input" id="odCustName" type="text" placeholder="Your Name" required>
     <input class="od-input" id="odCustPhone" type="tel" placeholder="WhatsApp Number (e.g. 9876543210)" required>

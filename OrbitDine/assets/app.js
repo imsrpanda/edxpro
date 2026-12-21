@@ -203,6 +203,21 @@ document.addEventListener('DOMContentLoaded', () => {
     return;
   }
 
+  // ---- 2b. Landing Page Interactive 360° Preview Card ----
+  const previewCard = document.querySelector('.od-preview-card');
+  if (previewCard) {
+    const stage = previewCard.querySelector('.od-sun-stage');
+    if (stage) {
+      stage.addEventListener('click', (e) => {
+        if (e.target.classList.contains('od-orbit-ing')) {
+          e.target.classList.toggle('removed');
+          return;
+        }
+        previewCard.classList.toggle('active');
+      });
+    }
+  }
+
   // ---- 3. Inline Sun/Clock Morph Menu & Cart ----
   const grid = document.getElementById('odMenuGrid');
   if (!grid) return;
@@ -280,7 +295,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return `<button type="button" class="od-orbit-ing" data-ing="${ing}" style="--tx:${tx}px; --ty:${ty}px; transition-delay:${i * 35}ms;" title="Click to toggle ${ing}">${icon} ${ing}</button>`;
       }).join('');
 
+      const isNonVeg = item.diet === 'non_veg' || (item.tags && item.tags.includes('non_veg'));
+      const dietBadge = `<span class="od-diet-badge ${isNonVeg ? 'non-veg' : 'veg'}">${isNonVeg ? '🔴 NON-VEG' : '🟢 VEG'}</span>`;
+
+      const hasDiscount = item.sale_price !== null && item.regular_price > item.sale_price;
+      const pctOff = hasDiscount ? Math.round(((item.regular_price - item.sale_price) / item.regular_price) * 100) : 0;
+      const priceHtml = hasDiscount
+        ? `<div><span class="od-price">${currency}${item.sale_price}</span><span class="od-old-price">${currency}${item.regular_price}</span>${pctOff > 0 ? `<span class="od-off-badge">${pctOff}% OFF</span>` : ''}</div>`
+        : `<span class="od-price">${currency}${item.price}</span>`;
+
       card.innerHTML = `
+        ${dietBadge}
         <div class="od-sun-stage">
           <div class="od-sun-rays"></div>
           <div class="od-clock-halo"></div>
@@ -292,7 +317,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <h3 class="od-card-title">${item.name}</h3>
         <div class="od-card-meta">${item.vendor} • Hover/tap dish to customize ingredients</div>
         <div class="od-card-footer">
-          <span class="od-price">${currency}${item.price}</span>
+          ${priceHtml}
           <button type="button" class="od-explore-btn">Add to Cart</button>
         </div>
       `;
@@ -321,14 +346,28 @@ document.addEventListener('DOMContentLoaded', () => {
       });
 
       card.querySelector('.od-explore-btn').addEventListener('click', () => {
-        cart.push({
-          id: item.id,
-          name: item.name,
-          price: item.price,
-          qty: 1,
-          removed: Array.from(removedSet),
-        });
+        const removedArr = Array.from(removedSet).sort();
+        const key = `${item.id}::${removedArr.join('|')}`;
+        const existing = cart.find((c) => c.key === key);
+        if (existing) {
+          existing.qty += 1;
+        } else {
+          cart.push({
+            key,
+            id: item.id,
+            name: item.name,
+            price: item.price,
+            qty: 1,
+            removed: removedArr,
+          });
+        }
         updateCartUI();
+        const cartBtn = document.getElementById('odOpenCart');
+        if (cartBtn) {
+          cartBtn.classList.remove('od-cart-bump');
+          void cartBtn.offsetWidth;
+          cartBtn.classList.add('od-cart-bump');
+        }
         card.classList.remove('active');
         const btn = card.querySelector('.od-explore-btn');
         const orig = btn.textContent;
@@ -358,14 +397,29 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const drawer = document.getElementById('odCartDrawer');
-  document.getElementById('odOpenCart').addEventListener('click', () => drawer.classList.add('open'));
-  document.getElementById('odCloseCart').addEventListener('click', () => drawer.classList.remove('open'));
+  const backdrop = document.getElementById('odCartBackdrop');
+  function openCart() {
+    drawer.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+  }
+  function closeCart() {
+    drawer.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+  }
+  document.getElementById('odOpenCart').addEventListener('click', openCart);
+  document.getElementById('odCloseCart').addEventListener('click', closeCart);
+  if (backdrop) backdrop.addEventListener('click', closeCart);
 
   function updateCartUI() {
-    document.getElementById('odCartCount').textContent = cart.length;
+    const totalQty = cart.reduce((sum, c) => sum + c.qty, 0);
+    const totalAmt = cart.reduce((sum, c) => sum + (c.price * c.qty), 0);
+    document.getElementById('odCartCount').textContent = totalQty;
     const list = document.getElementById('odCartItems');
+    const totalEl = document.getElementById('odCartTotal');
+
     if (cart.length === 0) {
       list.innerHTML = '<p style="color:var(--muted);">Your cart is empty.</p>';
+      if (totalEl) totalEl.innerHTML = '';
       return;
     }
     list.innerHTML = cart.map((c, idx) => `
@@ -373,14 +427,28 @@ document.addEventListener('DOMContentLoaded', () => {
         <div>
           <strong>${c.name}</strong>
           ${c.removed.length ? `<div style="font-size:0.75rem;color:#ef4444;">No: ${c.removed.join(', ')}</div>` : ''}
+          <div class="od-qty-wrap">
+            <button type="button" class="od-qty-btn" onclick="window._odQtyCart(${idx}, -1)">−</button>
+            <span style="font-size:0.85rem;font-weight:700;min-width:18px;text-align:center;">${c.qty}</span>
+            <button type="button" class="od-qty-btn" onclick="window._odQtyCart(${idx}, 1)">+</button>
+          </div>
         </div>
         <div style="text-align:right;">
-          <div style="color:var(--teal);font-weight:700;">${currency}${c.price}</div>
+          <div style="color:var(--teal);font-weight:700;">${currency}${c.price * c.qty}</div>
           <button style="background:none;border:none;color:var(--muted);cursor:pointer;font-size:0.75rem;" onclick="window._odRemoveCart(${idx})">Remove</button>
         </div>
       </div>
     `).join('');
+    if (totalEl) {
+      totalEl.innerHTML = `<span>Subtotal</span><span style="color:var(--teal);">${currency}${totalAmt}</span>`;
+    }
   }
+  window._odQtyCart = (idx, delta) => {
+    if (!cart[idx]) return;
+    cart[idx].qty += delta;
+    if (cart[idx].qty <= 0) cart.splice(idx, 1);
+    updateCartUI();
+  };
   window._odRemoveCart = (idx) => { cart.splice(idx, 1); updateCartUI(); };
   updateCartUI();
 
