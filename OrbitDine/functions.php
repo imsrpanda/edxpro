@@ -810,7 +810,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
       .od-dish-item-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
     </style>
 
-    <div class="od-dish-wrap">
+    <div class="od-dish-wrap od-custom-tab-wrap">
       <div class="od-dish-card">
         <h2 id="odDishFormTitle" style="margin:0 0 14px;color:#0f172a;">Add Menu Dish</h2>
         <form id="odDishForm" enctype="multipart/form-data">
@@ -870,7 +870,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         </form>
       </div>
 
-      <h3 style="margin:0 0 12px;color:#0f172a;">Your Menu Dishes (<?php echo count($dishes); ?>)</h3>
+      <h3 style="margin:0 0 12px;color:#f8fafc;">Your Menu Dishes (<?php echo count($dishes); ?>)</h3>
       <div class="od-dish-list">
         <?php foreach ($dishes as $d):
           $d_id    = $d->get_id();
@@ -1038,18 +1038,19 @@ add_action('dokan_load_custom_template', function ($query_vars) {
         echo '<div class="dokan-dashboard-content">';
     }
 
-    echo '<div style="padding:20px;"><h2>Your Table Links & QR Codes</h2>';
-    echo '<p>Print any QR code below and place it on the matching table. Customers scanning it will automatically tag their table number.</p>';
-    echo '<p><strong>Main Menu / Counter Link:</strong> <a target="_blank" href="' . esc_url($base_url) . '">' . esc_html($base_url) . '</a></p>';
-    echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:16px;margin-top:16px;">';
+    echo '<div class="od-qr-wrap od-custom-tab-wrap" style="padding:24px;background:#0f121b;border:1px solid rgba(255,159,28,0.22);border-radius:22px;color:#f8fafc;">';
+    echo '<h2 style="margin:0 0 8px;color:#f8fafc;">Your Table Links &amp; QR Codes</h2>';
+    echo '<p style="color:#94a3b8;margin-bottom:10px;">Print any QR code below and place it on the matching table. Customers scanning it will automatically tag their table number.</p>';
+    echo '<p style="margin-bottom:16px;"><strong>Main Menu / Counter Link:</strong> <a target="_blank" style="color:#2ec4b6;" href="' . esc_url($base_url) . '">' . esc_html($base_url) . '</a></p>';
+    echo '<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:16px;">';
 
     for ($i = 1; $i <= $tables; $i++) {
         $url = $base_url . '&table=' . $i;
         $qr  = 'https://api.qrserver.com/v1/create-qr-code/?size=160x160&data=' . urlencode($url);
-        echo '<div style="border:1px solid #ddd;border-radius:10px;padding:12px;text-align:center;">';
-        echo '<strong>Table #' . $i . '</strong><br>';
-        echo '<img src="' . esc_url($qr) . '" alt="Table ' . $i . ' QR" style="margin:8px 0;width:140px;height:140px;"><br>';
-        echo '<a target="_blank" href="' . esc_url($url) . '" style="font-size:12px;">Open Table Link ↗</a>';
+        echo '<div style="background:#161a28;border:1px solid rgba(255,255,255,0.1);border-radius:14px;padding:14px;text-align:center;">';
+        echo '<strong style="color:#ff9f1c;">Table #' . $i . '</strong><br>';
+        echo '<img src="' . esc_url($qr) . '" alt="Table ' . $i . ' QR" style="margin:10px auto;width:140px;height:140px;border-radius:8px;background:#fff;padding:6px;"><br>';
+        echo '<a target="_blank" href="' . esc_url($url) . '" style="font-size:12px;color:#2ec4b6;font-weight:700;text-decoration:none;">Open Table Link ↗</a>';
         echo '</div>';
     }
     echo '</div></div>';
@@ -1110,10 +1111,12 @@ add_action('wp_head', function () {
         color: #1e293b;
       }
       body.od-is-overview #dokan-vendor-dashboard-root main,
-      body.od-is-overview .dokan-dashboard-wrap .dokan-dashboard-content {
+      body.od-is-overview .dokan-dashboard-wrap .dokan-dashboard-content,
+      body.od-is-custom-tab .dokan-dashboard-wrap {
         display: none !important;
       }
-      #odVendorCommandCenter.od-cc-floating {
+      #odVendorCommandCenter.od-cc-floating,
+      .od-custom-tab-wrap.od-cc-floating {
         position: absolute;
         z-index: 15;
         margin-bottom: 40px;
@@ -1661,30 +1664,80 @@ add_action('wp_footer', function () {
         } catch (e) {}
       }
 
+      const odSidebarSvgs = {
+        dishes: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>',
+        qr: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>',
+        settings: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" x2="4" y1="21" y2="14"/><line x1="4" x2="4" y1="10" y2="3"/><line x1="12" x2="12" y1="21" y2="12"/><line x1="12" x2="12" y1="8" y2="3"/><line x1="20" x2="20" y1="21" y2="16"/><line x1="20" x2="20" y1="12" y2="3"/><line x1="2" x2="6" y1="14" y2="14"/><line x1="10" x2="14" y1="8" y2="8"/><line x1="18" x2="22" y1="16" y2="16"/></svg>'
+      };
+
+      function updateSidebarIcons() {
+        document.querySelectorAll('aside a, nav a, .dokan-dash-sidebar a, #dokan-vendor-dashboard-root a').forEach(function (link) {
+          if (link.dataset.odIcon === '1') return;
+          const href = (link.getAttribute('href') || '').toLowerCase();
+          let svgHtml = null;
+          if (href.includes('menu-dishes')) svgHtml = odSidebarSvgs.dishes;
+          else if (href.includes('table-qr')) svgHtml = odSidebarSvgs.qr;
+          else if (href.includes('/settings')) svgHtml = odSidebarSvgs.settings;
+          if (!svgHtml) return;
+
+          const oldIcon = link.querySelector('svg, i');
+          if (oldIcon) {
+            const tmp = document.createElement('span');
+            tmp.innerHTML = svgHtml;
+            if (tmp.firstChild) {
+              oldIcon.replaceWith(tmp.firstChild);
+              link.dataset.odIcon = '1';
+            }
+          }
+        });
+      }
+
+      function mountCustomTab() {
+        const customWrap = document.querySelector('.od-custom-tab-wrap');
+        if (!customWrap) {
+          document.body.classList.remove('od-is-custom-tab');
+          return;
+        }
+        const bounds = getDashboardChromeBounds();
+        if (bounds.sidebarRight > 0 || bounds.headerBottom > 0) {
+          document.body.classList.add('od-is-custom-tab');
+          if (customWrap.parentElement !== document.body) {
+            document.body.appendChild(customWrap);
+          }
+          positionCommandCenter(customWrap);
+        }
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         let lastHref = window.location.href;
-        cleanDokanFields();
-        mountCommandCenter();
-        setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 600);
-        setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 1500);
+        function syncAll() {
+          cleanDokanFields();
+          updateSidebarIcons();
+          mountCommandCenter();
+          mountCustomTab();
+        }
+        syncAll();
+        setTimeout(syncAll, 600);
+        setTimeout(syncAll, 1500);
         document.addEventListener('click', function () {
-          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 250);
+          setTimeout(syncAll, 250);
         });
         window.addEventListener('resize', function () {
           const el = document.getElementById('odVendorCommandCenter');
           if (el) positionCommandCenter(el);
+          const tab = document.querySelector('.od-custom-tab-wrap.od-cc-floating');
+          if (tab) positionCommandCenter(tab);
         });
         window.addEventListener('popstate', function () {
-          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 150);
+          setTimeout(syncAll, 150);
         });
         window.addEventListener('hashchange', function () {
-          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 150);
+          setTimeout(syncAll, 150);
         });
         setInterval(function () {
           if (window.location.href !== lastHref) {
             lastHref = window.location.href;
-            cleanDokanFields();
-            mountCommandCenter();
+            syncAll();
           }
         }, 350);
       });
