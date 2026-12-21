@@ -497,11 +497,12 @@ add_filter('dokan_new_product_status', function ($status) {
     return 'publish';
 });
 
-// 4. Add custom "Menu Dishes" & "Table QR & Links" tabs to the Dokan Vendor Dashboard
+// 4. Add custom "Add Dishes" & "Table QR & Links" tabs to the Dokan Vendor Dashboard and remove Withdraw
 add_filter('dokan_get_dashboard_nav', function ($urls) {
+    unset($urls['withdraw']);
     if (!function_exists('dokan_get_navigation_url')) return $urls;
     $urls['menu_dishes'] = [
-        'title'      => 'Menu Dishes',
+        'title'      => 'Add Dishes',
         'icon'       => '<i class="fas fa-utensils"></i>',
         'url'        => dokan_get_navigation_url('menu-dishes'),
         'pos'        => 25,
@@ -515,7 +516,13 @@ add_filter('dokan_get_dashboard_nav', function ($urls) {
         'permission' => 'dokan_view_overview_menu',
     ];
     return $urls;
-});
+}, 99);
+
+// Remove Payment tab from Dokan Vendor Dashboard Settings
+add_filter('dokan_get_dashboard_settings_nav', function ($settings_sub) {
+    unset($settings_sub['payment']);
+    return $settings_sub;
+}, 99);
 
 add_filter('dokan_query_var_filter', function ($vars) {
     $vars['menu-dishes'] = 'menu-dishes';
@@ -917,6 +924,12 @@ add_action('wp_footer', function () {
           } else if (t.includes('choose variable if your product has multiple attributes')) {
             el.style.display = 'none';
           }
+        });
+
+        // 5. Hide Withdraw & Settings > Payment nav items if rendered by Dokan React router
+        root.querySelectorAll('a[href*="/withdraw"], a[href*="/settings/payment"]').forEach(function (link) {
+          const item = link.closest('li') || link;
+          item.style.display = 'none';
         });
       }
 

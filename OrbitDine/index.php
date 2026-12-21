@@ -59,6 +59,11 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
       <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>">Try Live Demo</a>
     <?php else: ?>
       <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>">Live Demo</a>
+      <?php if (is_user_logged_in()): ?>
+        <a class="od-nav-btn" href="<?php echo esc_url(orbitdine_get_vendor_dashboard_url()); ?>">Vendor Dashboard</a>
+      <?php else: ?>
+        <a class="od-nav-btn" href="<?php echo esc_url(wp_login_url(orbitdine_get_vendor_dashboard_url())); ?>">Vendor Sign In</a>
+      <?php endif; ?>
       <a class="od-cart-btn" href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Your Restaurant</a>
     <?php endif; ?>
   </div>
@@ -196,7 +201,14 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
       <p>Launch your restaurant's own QR ordering menu with a 360° sun/clock ingredient customizer, private order tracking links, and instant WhatsApp pickup alerts—without paying Firebase or aggregator commissions.</p>
       <div class="od-cta-stack">
         <a class="od-btn-primary od-cta-primary-lg" href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Your Restaurant Free →</a>
-        <a class="od-btn-secondary" href="<?php echo esc_url(home_url('/?view=demo')); ?>">👀 See Live Customer Demo (Order & Track)</a>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px;">
+          <a class="od-btn-secondary" href="<?php echo esc_url(home_url('/?view=demo')); ?>">👀 See Live Customer Demo (Order & Track)</a>
+          <?php if (is_user_logged_in()): ?>
+            <a class="od-btn-secondary" href="<?php echo esc_url(orbitdine_get_vendor_dashboard_url()); ?>">🏪 Open Vendor Dashboard →</a>
+          <?php else: ?>
+            <a class="od-btn-secondary" href="<?php echo esc_url(wp_login_url(orbitdine_get_vendor_dashboard_url())); ?>">🔑 Vendor Sign In →</a>
+          <?php endif; ?>
+        </div>
       </div>
 
       <div class="od-stats-bar">
