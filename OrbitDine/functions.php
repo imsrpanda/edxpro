@@ -662,8 +662,36 @@ add_filter('woocommerce_login_redirect', function ($redirect, $user) {
     return $redirect;
 }, 20, 2);
 
-// Let WooCommerce/Dokan block wp-admin for sellers cleanly, with a safe fallback redirect
+function orbitdine_is_admin_endpoint_request() {
+    if (function_exists('wp_doing_ajax') && wp_doing_ajax()) return true;
+    if (defined('DOING_AJAX') && DOING_AJAX) return true;
+    if (function_exists('wp_doing_cron') && wp_doing_cron()) return true;
+    if (defined('REST_REQUEST') && REST_REQUEST) return true;
+
+    global $pagenow;
+    $allowed_pages = ['admin-ajax.php', 'admin-post.php', 'async-upload.php', 'media-upload.php'];
+    if (isset($pagenow) && in_array($pagenow, $allowed_pages, true)) return true;
+
+    $script = $_SERVER['SCRIPT_NAME'] ?? '';
+    foreach ($allowed_pages as $p) {
+        if ($script !== '' && substr($script, -strlen($p)) === $p) return true;
+    }
+    return false;
+}
+
+// Ensure sellers can upload files to Media Library (store banner, logo, dish images)
+add_action('init', function () {
+    $role = get_role('seller');
+    if ($role && !$role->has_cap('upload_files')) {
+        $role->add_cap('upload_files');
+    }
+}, 20);
+
+// Let WooCommerce/Dokan block wp-admin for sellers cleanly, while allowing AJAX/media uploads
 add_filter('woocommerce_prevent_admin_access', function ($prevent_access) {
+    if (orbitdine_is_admin_endpoint_request()) {
+        return false;
+    }
     $user = wp_get_current_user();
     if ($user && in_array('seller', (array) $user->roles, true) && !current_user_can('manage_options')) {
         return true;
@@ -674,13 +702,7 @@ add_filter('woocommerce_prevent_admin_access', function ($prevent_access) {
 // 2. If a vendor manually visits /wp-admin/, bounce them back to /dashboard/ safely
 add_action('admin_init', function () {
     if (!is_admin()) return;
-    if (function_exists('wp_doing_ajax') && wp_doing_ajax()) return;
-    if (defined('DOING_AJAX') && DOING_AJAX) return;
-    if (function_exists('wp_doing_cron') && wp_doing_cron()) return;
-    if (defined('REST_REQUEST') && REST_REQUEST) return;
-
-    global $pagenow;
-    if (isset($pagenow) && $pagenow === 'admin-post.php') return;
+    if (orbitdine_is_admin_endpoint_request()) return;
 
     $user = wp_get_current_user();
     if ($user && in_array('seller', (array) $user->roles, true) && !current_user_can('manage_options')) {
@@ -1078,6 +1100,13 @@ add_action('wp_head', function () {
         max-width: 100% !important;
         overflow-x: hidden !important;
       }
+      .media-modal, .media-modal * {
+        color: #1e293b;
+      }
+      body.od-is-overview #dokan-vendor-dashboard-root main > *:not(#odVendorCommandCenter),
+      body.od-is-overview .dokan-dashboard-wrap .dokan-dashboard-content > *:not(#odVendorCommandCenter) {
+        display: none !important;
+      }
 
       /* Sleek OrbitDine Sidebar & Dashboard Surface */
       .dokan-dashboard-wrap {
@@ -1348,9 +1377,12 @@ add_action('wp_footer', function () {
 
       function isDashboardOverview() {
         const p = window.location.pathname.replace(/\/+$/, '');
-        if (!p.includes('/dashboard')) return false;
-        const subRoutes = ['/products', '/orders', '/menu-dishes', '/table-qr', '/settings', '/reviews', '/coupons', '/reports', '/withdraw', '/tools', '/followers'];
-        return !subRoutes.some(function (r) { return p.includes(r); });
+        if (!p.endsWith('/dashboard')) return false;
+        const hash = (window.location.hash || '').replace(/^#\/?/, '').trim();
+        if (hash !== '') return false;
+        const qs = new URLSearchParams(window.location.search);
+        if (qs.has('tab') || qs.has('page')) return false;
+        return true;
       }
 
       function animateCount(el, target, prefix) {
@@ -1526,6 +1558,7 @@ add_action('wp_footer', function () {
       async function mountCommandCenter() {
         const existing = document.getElementById('odVendorCommandCenter');
         if (!isDashboardOverview()) {
+          document.body.classList.remove('od-is-overview');
           if (existing) existing.style.display = 'none';
           return;
         }
@@ -1533,6 +1566,7 @@ add_action('wp_footer', function () {
                           document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
         if (!container) return;
 
+        document.body.classList.add('od-is-overview');
         if (existing) {
           existing.style.display = 'block';
           return;
@@ -1551,16 +1585,27 @@ add_action('wp_footer', function () {
       }
 
       document.addEventListener('DOMContentLoaded', function () {
+        let lastHref = window.location.href;
         cleanDokanFields();
         mountCommandCenter();
         setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 600);
         setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 1500);
         document.addEventListener('click', function () {
-          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 350);
+          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 250);
         });
         window.addEventListener('popstate', function () {
-          setTimeout(mountCommandCenter, 250);
+          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 150);
         });
+        window.addEventListener('hashchange', function () {
+          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 150);
+        });
+        setInterval(function () {
+          if (window.location.href !== lastHref) {
+            lastHref = window.location.href;
+            cleanDokanFields();
+            mountCommandCenter();
+          }
+        }, 350);
       });
     })();
     </script>
