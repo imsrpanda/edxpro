@@ -808,6 +808,37 @@ add_action('dokan_load_custom_template', function ($query_vars) {
       .od-dish-item { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; overflow: hidden; display: flex; flex-direction: column; }
       .od-dish-item img { width: 100%; height: 150px; object-fit: cover; background: #f1f5f9; }
       .od-dish-item-body { padding: 14px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+      .od-chip-box {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+        width: 100%; min-height: 44px; padding: 7px 10px;
+        border: 1px solid #cbd5e1; border-radius: 8px; background: #fff; cursor: text;
+      }
+      .od-chip-box:focus-within { border-color: #7047eb; box-shadow: 0 0 0 3px rgba(112, 71, 235, 0.12); }
+      .od-chip {
+        display: inline-flex; align-items: center; gap: 6px;
+        background: #ede9fe; color: #4c1d95 !important; border: 1px solid #c4b5fd;
+        border-radius: 999px; padding: 4px 10px; font-size: 13px; font-weight: 600;
+      }
+      .od-chip-x {
+        background: none; border: none; color: #6d28d9 !important; cursor: pointer;
+        font-size: 15px; line-height: 1; padding: 0 2px; font-weight: 800;
+      }
+      .od-chip-x:hover { color: #dc2626 !important; }
+      .od-chip-input {
+        flex: 1; min-width: 170px; border: none !important; outline: none !important;
+        font-size: 14px; color: #0f172a !important; background: transparent !important; padding: 3px 2px;
+      }
+      .od-preset-wrap { margin-top: 10px; }
+      .od-preset-lbl { font-size: 11px; font-weight: 700; color: #64748b !important; text-transform: uppercase; margin-bottom: 6px; display: block; }
+      .od-preset-list { display: flex; flex-wrap: wrap; gap: 6px; }
+      .od-preset-pill {
+        display: inline-flex; align-items: center; gap: 5px;
+        background: #f8fafc; color: #1e293b !important; border: 1px solid #cbd5e1;
+        border-radius: 999px; padding: 4px 10px; font-size: 12px; font-weight: 600;
+        cursor: pointer; transition: 0.15s;
+      }
+      .od-preset-pill:hover { border-color: #7047eb; background: #f5f3ff; }
+      .od-preset-pill.selected { background: #7047eb; color: #fff !important; border-color: #7047eb; }
     </style>
 
     <div class="od-dish-wrap od-custom-tab-wrap">
@@ -853,8 +884,15 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           </div>
 
           <div style="margin-top:14px;">
-            <label class="od-dish-lbl" for="odDishIng">Main Ingredients (comma-separated for 360° Sun Menu)</label>
-            <input class="od-dish-inp" id="odDishIng" name="ingredients" type="text" placeholder="e.g. Chicken, Garlic, Red Chili, Soy Sauce, Spring Onion">
+            <label class="od-dish-lbl" for="odIngChipInput">Main Ingredients (type &amp; press Enter, Tab, or Comma)</label>
+            <input type="hidden" id="odDishIng" name="ingredients" value="">
+            <div class="od-chip-box" id="odIngChipBox">
+              <input class="od-chip-input" id="odIngChipInput" type="text" placeholder="Type ingredient & press Enter / Tab / Comma...">
+            </div>
+            <div class="od-preset-wrap">
+              <span class="od-preset-lbl">Quick-Pick Indian Ingredients:</span>
+              <div class="od-preset-list" id="odIngPresets"></div>
+            </div>
           </div>
 
           <div style="margin-top:14px;">
@@ -932,6 +970,139 @@ add_action('dokan_load_custom_template', function ($query_vars) {
       const cancelBtn = document.getElementById('odDishCancelBtn');
       const catSelect = document.getElementById('odDishCat');
       const newCatInput = document.getElementById('odNewCatInput');
+      const ingHidden = document.getElementById('odDishIng');
+      const ingBox = document.getElementById('odIngChipBox');
+      const ingInput = document.getElementById('odIngChipInput');
+      const ingPresetsEl = document.getElementById('odIngPresets');
+
+      const indianPresets = [
+        { name: 'Paneer', icon: '🧀' },
+        { name: 'Chicken', icon: '🍗' },
+        { name: 'Mutton', icon: '🍖' },
+        { name: 'Garlic', icon: '🧄' },
+        { name: 'Ginger', icon: '🫚' },
+        { name: 'Onion', icon: '🧅' },
+        { name: 'Tomato', icon: '🍅' },
+        { name: 'Red Chili', icon: '🌶️' },
+        { name: 'Green Chili', icon: '🌶️' },
+        { name: 'Capsicum', icon: '🫑' },
+        { name: 'Coriander', icon: '🌿' },
+        { name: 'Mint', icon: '🌱' },
+        { name: 'Curry Leaves', icon: '🍃' },
+        { name: 'Butter', icon: '🧈' },
+        { name: 'Ghee', icon: '🫙' },
+        { name: 'Cream', icon: '🥛' },
+        { name: 'Curd', icon: '🥣' },
+        { name: 'Coconut', icon: '🥥' },
+        { name: 'Potato', icon: '🥔' },
+        { name: 'Green Peas', icon: '🫛' },
+        { name: 'Cashew', icon: '🌰' },
+        { name: 'Garam Masala', icon: '✨' },
+        { name: 'Lemon', icon: '🍋' },
+        { name: 'Egg', icon: '🥚' },
+        { name: 'Basmati Rice', icon: '🍚' },
+        { name: 'Cheese', icon: '🧀' },
+        { name: 'Mushroom', icon: '🍄' },
+        { name: 'Prawns', icon: '🍤' },
+        { name: 'Fish', icon: '🐟' },
+        { name: 'Salt', icon: '🧂' }
+      ];
+
+      function getIngIcon(name) {
+        const t = (name || '').toLowerCase();
+        for (let i = 0; i < indianPresets.length; i++) {
+          if (t.includes(indianPresets[i].name.toLowerCase())) return indianPresets[i].icon;
+        }
+        if (t.includes('chili') || t.includes('chilli') || t.includes('peri') || t.includes('pepper')) return '🌶️';
+        if (t.includes('masala') || t.includes('spice') || t.includes('cumin') || t.includes('turmeric')) return '✨';
+        if (t.includes('oil') || t.includes('sauce')) return '🫙';
+        if (t.includes('herb') || t.includes('spinach') || t.includes('palak') || t.includes('methi')) return '🌿';
+        if (t.includes('yogurt') || t.includes('dahi') || t.includes('milk')) return '🥛';
+        if (t.includes('rice') || t.includes('biryani')) return '🍚';
+        if (t.includes('corn')) return '🌽';
+        if (t.includes('honey')) return '🍯';
+        return '🥘';
+      }
+
+      let ingChips = [];
+
+      function renderIngChips() {
+        ingBox.querySelectorAll('.od-chip').forEach(function (c) { c.remove(); });
+        ingChips.forEach(function (name, idx) {
+          const chip = document.createElement('span');
+          chip.className = 'od-chip';
+          chip.innerHTML = '<span>' + getIngIcon(name) + '</span><span></span><button type="button" class="od-chip-x" aria-label="Remove">×</button>';
+          chip.querySelectorAll('span')[1].textContent = name;
+          chip.querySelector('.od-chip-x').addEventListener('click', function (e) {
+            e.stopPropagation();
+            ingChips.splice(idx, 1);
+            renderIngChips();
+          });
+          ingBox.insertBefore(chip, ingInput);
+        });
+        ingHidden.value = ingChips.join(', ');
+        renderIngPresets();
+      }
+
+      function renderIngPresets() {
+        const lowerSet = new Set(ingChips.map(function (c) { return c.toLowerCase(); }));
+        ingPresetsEl.innerHTML = '';
+        indianPresets.forEach(function (p) {
+          const pill = document.createElement('button');
+          pill.type = 'button';
+          const isSel = lowerSet.has(p.name.toLowerCase());
+          pill.className = 'od-preset-pill' + (isSel ? ' selected' : '');
+          pill.textContent = p.icon + ' ' + p.name;
+          pill.addEventListener('click', function () {
+            const idx = ingChips.findIndex(function (c) { return c.toLowerCase() === p.name.toLowerCase(); });
+            if (idx >= 0) {
+              ingChips.splice(idx, 1);
+            } else {
+              ingChips.push(p.name);
+            }
+            renderIngChips();
+          });
+          ingPresetsEl.appendChild(pill);
+        });
+      }
+
+      function addChipsFromText(raw) {
+        if (!raw) return;
+        raw.split(',').forEach(function (part) {
+          const clean = part.trim();
+          if (!clean) return;
+          const exists = ingChips.some(function (c) { return c.toLowerCase() === clean.toLowerCase(); });
+          if (!exists) ingChips.push(clean);
+        });
+        renderIngChips();
+      }
+
+      function setChipsFromString(str) {
+        ingChips = [];
+        addChipsFromText(str || '');
+      }
+
+      ingBox.addEventListener('click', function () { ingInput.focus(); });
+
+      ingInput.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ',' || (e.key === 'Tab' && ingInput.value.trim() !== '')) {
+          e.preventDefault();
+          addChipsFromText(ingInput.value);
+          ingInput.value = '';
+        } else if (e.key === 'Backspace' && ingInput.value === '' && ingChips.length > 0) {
+          ingChips.pop();
+          renderIngChips();
+        }
+      });
+
+      ingInput.addEventListener('input', function () {
+        if (ingInput.value.includes(',')) {
+          addChipsFromText(ingInput.value);
+          ingInput.value = '';
+        }
+      });
+
+      renderIngChips();
 
       catSelect.addEventListener('change', function () {
         if (catSelect.value === '__new__') {
@@ -947,6 +1118,10 @@ add_action('dokan_load_custom_template', function ($query_vars) {
 
       form.addEventListener('submit', async function (e) {
         e.preventDefault();
+        if (ingInput.value.trim() !== '') {
+          addChipsFromText(ingInput.value);
+          ingInput.value = '';
+        }
         msg.textContent = '';
         btn.disabled = true;
         btn.textContent = 'Saving...';
@@ -980,7 +1155,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           document.getElementById('odDishSalePrice').value = editBtn.dataset.sale || '';
           document.getElementById('odDishDiet').value = editBtn.dataset.diet || 'veg';
           document.getElementById('odDishDesc').value = editBtn.dataset.desc;
-          document.getElementById('odDishIng').value = editBtn.dataset.ing;
+          setChipsFromString(editBtn.dataset.ing || '');
           document.getElementById('odDishCat').value = editBtn.dataset.cat;
           newCatInput.style.display = 'none';
           newCatInput.required = false;
@@ -994,6 +1169,7 @@ add_action('dokan_load_custom_template', function ($query_vars) {
 
       cancelBtn.addEventListener('click', function () {
         form.reset();
+        setChipsFromString('');
         newCatInput.style.display = 'none';
         newCatInput.required = false;
         document.getElementById('odDishId').value = '0';

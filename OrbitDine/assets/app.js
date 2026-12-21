@@ -238,6 +238,29 @@ document.addEventListener('DOMContentLoaded', () => {
   let cart = [];
   let activeMode = document.querySelector('.od-mode-btn.active')?.dataset.mode || 'pickup';
 
+  function getIngredientIcon(name) {
+    const t = (name || '').toLowerCase();
+    const map = [
+      ['paneer', '🧀'], ['cheese', '🧀'], ['chicken', '🍗'], ['mutton', '🍖'],
+      ['garlic', '🧄'], ['ginger', '🫚'], ['onion', '🧅'], ['tomato', '🍅'],
+      ['chili', '🌶️'], ['chilli', '🌶️'], ['peri', '🌶️'], ['pepper', '🌶️'],
+      ['capsicum', '🫑'], ['coriander', '🌿'], ['mint', '🌱'], ['curry', '🍃'],
+      ['spinach', '🌿'], ['palak', '🌿'], ['herb', '🌿'], ['oregano', '🌿'], ['thyme', '🌿'],
+      ['butter', '🧈'], ['ghee', '🫙'], ['oil', '🫙'], ['sauce', '🫙'],
+      ['cream', '🥛'], ['curd', '🥣'], ['yogurt', '🥛'], ['dahi', '🥣'],
+      ['coconut', '🥥'], ['potato', '🥔'], ['peas', '🫛'], ['cashew', '🌰'],
+      ['masala', '✨'], ['spice', '✨'], ['cumin', '✨'], ['turmeric', '✨'],
+      ['lemon', '🍋'], ['egg', '🥚'], ['rice', '🍚'], ['biryani', '🍚'],
+      ['ramen', '🍜'], ['avocado', '🥑'], ['mushroom', '🍄'], ['shiitake', '🍄'],
+      ['prawns', '🍤'], ['fish', '🐟'], ['salt', '🧂'], ['honey', '🍯'],
+      ['corn', '🌽'], ['sourdough', '🥖'], ['nori', '🍙'], ['sesame', '🌱'], ['miso', '🥣']
+    ];
+    for (let i = 0; i < map.length; i++) {
+      if (t.includes(map[i][0])) return map[i][1];
+    }
+    return '🥘';
+  }
+
   function renderMenu(filter = 'all') {
     grid.innerHTML = '';
     products.forEach((item) => {
@@ -253,7 +276,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const angle = (i * (360 / total) - 90) * (Math.PI / 180);
         const tx = Math.round(Math.cos(angle) * radius);
         const ty = Math.round(Math.sin(angle) * radius);
-        return `<button type="button" class="od-orbit-ing" data-ing="${ing}" style="--tx:${tx}px; --ty:${ty}px; transition-delay:${i * 35}ms;" title="Click to toggle ${ing}">${ing}</button>`;
+        const icon = getIngredientIcon(ing);
+        return `<button type="button" class="od-orbit-ing" data-ing="${ing}" style="--tx:${tx}px; --ty:${ty}px; transition-delay:${i * 35}ms;" title="Click to toggle ${ing}">${icon} ${ing}</button>`;
       }).join('');
 
       card.innerHTML = `
