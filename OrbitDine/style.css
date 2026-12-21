@@ -439,3 +439,191 @@ body {
   text-decoration: none; font-weight: 800; padding: 10px 20px; border-radius: 999px; font-size: 0.9rem;
 }
 .od-hidden { display: none !important; }
+
+/* ---- RESTAURANT ANIMATED LOGIN PAGE (?view=login) ---- */
+.od-login-wrap {
+  position: relative;
+  min-height: calc(100vh - 180px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 16px;
+  overflow: hidden;
+}
+.od-login-ambient {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.od-float-item {
+  position: absolute;
+  font-size: 2rem;
+  opacity: 0.18;
+  filter: drop-shadow(0 0 18px rgba(255, 107, 53, 0.45));
+  animation: odFloatDrift 9s ease-in-out infinite;
+}
+.od-fi-1 { top: 12%; left: 10%; animation-delay: 0s; }
+.od-fi-2 { top: 18%; right: 12%; animation-delay: -2s; }
+.od-fi-3 { bottom: 20%; left: 14%; animation-delay: -4s; }
+.od-fi-4 { bottom: 15%; right: 16%; animation-delay: -6s; }
+.od-fi-5 { top: 52%; left: 6%; animation-delay: -3s; }
+
+@keyframes odFloatDrift {
+  0%, 100% { transform: translateY(0) rotate(0deg) scale(1); }
+  50% { transform: translateY(-20px) rotate(10deg) scale(1.1); }
+}
+
+.od-login-card {
+  position: relative;
+  width: 100%;
+  max-width: 440px;
+  background: rgba(20, 23, 34, 0.92);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 159, 28, 0.25);
+  border-radius: 26px;
+  padding: 36px 30px 30px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6), 0 0 42px rgba(255, 107, 53, 0.14);
+  animation: odLoginEnter 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+  z-index: 2;
+}
+.od-login-card.shake {
+  animation: odShake 0.42s ease;
+}
+@keyframes odLoginEnter {
+  from { opacity: 0; transform: translateY(22px) scale(0.97); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes odShake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-9px); }
+  40% { transform: translateX(8px); }
+  60% { transform: translateX(-6px); }
+  80% { transform: translateX(5px); }
+}
+
+.od-cloche-stage {
+  position: relative;
+  width: 88px;
+  height: 88px;
+  margin: 0 auto 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.od-cloche-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 159, 28, 0.55);
+  box-shadow: 0 0 24px rgba(255, 107, 53, 0.28);
+  animation: odSunSpin 16s linear infinite;
+}
+.od-cloche-core {
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, rgba(255, 107, 53, 0.22), rgba(46, 196, 182, 0.18));
+  border: 1.5px solid rgba(255, 159, 28, 0.65);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.9rem;
+  z-index: 2;
+}
+.od-steam-group {
+  position: absolute;
+  top: -10px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 7px;
+  z-index: 3;
+}
+.od-steam {
+  width: 5px;
+  height: 16px;
+  border-radius: 999px;
+  background: linear-gradient(to top, rgba(255, 159, 28, 0.7), transparent);
+  opacity: 0;
+  animation: odSteamRise 2.4s ease-in-out infinite;
+}
+.od-s2 { animation-delay: 0.6s; height: 20px; }
+.od-s3 { animation-delay: 1.2s; }
+@keyframes odSteamRise {
+  0%   { opacity: 0; transform: translateY(6px) scaleY(0.7); }
+  45%  { opacity: 0.85; }
+  100% { opacity: 0; transform: translateY(-14px) scaleY(1.2); }
+}
+
+.od-login-head { text-align: center; margin-bottom: 22px; }
+.od-login-head h2 { font-size: 1.65rem; font-weight: 800; margin-bottom: 4px; }
+.od-login-head p { color: var(--muted); font-size: 0.88rem; }
+
+.od-field { margin-bottom: 14px; }
+.od-login-inp {
+  margin-bottom: 0;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.od-login-inp:focus {
+  outline: none;
+  border-color: var(--accent-2);
+  box-shadow: 0 0 0 3px rgba(255, 159, 28, 0.18);
+}
+.od-pass-wrap { position: relative; }
+.od-pass-toggle {
+  position: absolute;
+  right: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  opacity: 0.75;
+  padding: 4px;
+}
+.od-pass-toggle:hover { opacity: 1; }
+
+.od-login-opts {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  margin: 6px 0 14px;
+}
+.od-remember {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--muted);
+  cursor: pointer;
+}
+.od-remember input { accent-color: var(--accent); }
+.od-forgot-link { color: var(--teal); text-decoration: none; font-weight: 600; }
+.od-forgot-link:hover { text-decoration: underline; }
+
+.od-login-error {
+  color: #fca5a5;
+  font-size: 0.84rem;
+  min-height: 20px;
+  margin-bottom: 10px;
+  text-align: center;
+}
+.od-login-submit {
+  width: 100%;
+  padding: 13px 22px;
+  font-size: 0.98rem;
+}
+.od-login-submit:disabled { opacity: 0.7; cursor: wait; }
+
+.od-login-foot {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+.od-login-foot a { color: var(--accent-2); font-weight: 700; text-decoration: none; margin-left: 4px; }
+.od-login-foot a:hover { text-decoration: underline; }

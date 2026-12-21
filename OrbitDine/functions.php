@@ -120,6 +120,12 @@ add_action('wp_enqueue_scripts', function () {
 });
 
 add_action('rest_api_init', function () {
+    register_rest_route('dine/v1', '/login', [
+        'methods'             => 'POST',
+        'callback'            => 'orbitdine_vendor_login',
+        'permission_callback' => '__return_true',
+    ]);
+
     register_rest_route('dine/v1', '/register-vendor', [
         'methods'             => 'POST',
         'callback'            => 'orbitdine_register_vendor',
@@ -271,6 +277,39 @@ function orbitdine_vendor_delete_dish($request) {
 
     wp_trash_post($dish_id);
     return ['success' => true];
+}
+
+function orbitdine_vendor_login($request) {
+    $params   = $request->get_json_params();
+    $username = sanitize_text_field($params['username'] ?? '');
+    $password = $params['password'] ?? '';
+    $remember = !empty($params['remember']);
+
+    if ($username === '' || $password === '') {
+        return new WP_Error('missing_credentials', 'Please enter your email/username and password.', ['status' => 400]);
+    }
+
+    $user = wp_signon([
+        'user_login'    => $username,
+        'user_password' => $password,
+        'remember'      => $remember,
+    ], is_ssl());
+
+    if (is_wp_error($user)) {
+        return new WP_Error('login_failed', 'Invalid email/username or password.', ['status' => 401]);
+    }
+
+    wp_set_current_user($user->ID);
+
+    $redirect = orbitdine_get_vendor_dashboard_url();
+    if (user_can($user, 'manage_options')) {
+        $redirect = admin_url();
+    }
+
+    return [
+        'success'  => true,
+        'redirect' => $redirect,
+    ];
 }
 
 function orbitdine_register_vendor($request) {

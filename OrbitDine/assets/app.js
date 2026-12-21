@@ -2,6 +2,66 @@ document.addEventListener('DOMContentLoaded', () => {
   const data = window.OrbitDineData || { restUrl: '/wp-json/dine/v1', siteUrl: '/', currency: '₹', products: [] };
   const currency = data.currency || '₹';
 
+  // ---- 0. Animated Restaurant Vendor Login (?view=login) ----
+  const loginForm = document.getElementById('odLoginForm');
+  if (loginForm) {
+    const loginCard = document.getElementById('odLoginCard');
+    const errEl = document.getElementById('odLoginError');
+    const submitBtn = document.getElementById('odLoginSubmitBtn');
+    const passInput = document.getElementById('odLoginPass');
+    const togglePass = document.getElementById('odTogglePass');
+
+    if (togglePass && passInput) {
+      togglePass.addEventListener('click', () => {
+        const isPass = passInput.type === 'password';
+        passInput.type = isPass ? 'text' : 'password';
+        togglePass.textContent = isPass ? '🙈' : '👁️';
+      });
+    }
+
+    loginForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.textContent = '';
+      loginCard.classList.remove('shake');
+
+      const username = document.getElementById('odLoginUser').value.trim();
+      const password = passInput.value;
+      const remember = document.getElementById('odRememberMe').checked;
+
+      if (!username || !password) {
+        errEl.textContent = 'Please enter your email/username and password.';
+        void loginCard.offsetWidth;
+        loginCard.classList.add('shake');
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.textContent = '🔥 Opening Kitchen...';
+
+      try {
+        const res = await fetch(`${data.restUrl}/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ username, password, remember }),
+        });
+        const json = await res.json();
+        if (!res.ok || !json.success) {
+          throw new Error(json.message || 'Invalid email/username or password.');
+        }
+        submitBtn.textContent = '✓ Welcome Back!';
+        window.location.href = json.redirect || '/dashboard/';
+      } catch (err) {
+        errEl.textContent = err.message;
+        void loginCard.offsetWidth;
+        loginCard.classList.add('shake');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Enter Kitchen Dashboard →';
+      }
+    });
+    return;
+  }
+
   // ---- 1. Vendor Registration Wizard (?view=register) ----
   const step1 = document.getElementById('odStep1');
   if (step1) {

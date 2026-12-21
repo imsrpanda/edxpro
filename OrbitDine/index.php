@@ -54,7 +54,7 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
         <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=register')); ?>">+ Register Restaurant</a>
       <?php endif; ?>
       <button class="od-cart-btn" id="odOpenCart">Cart (<span id="odCartCount">0</span>)</button>
-    <?php elseif ($view === 'register' || $track_token): ?>
+    <?php elseif ($view === 'register' || $view === 'login' || $track_token): ?>
       <a class="od-nav-btn" href="<?php echo esc_url(home_url('/')); ?>">← Home</a>
       <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=demo')); ?>">Try Live Demo</a>
     <?php else: ?>
@@ -62,7 +62,7 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
       <?php if (is_user_logged_in()): ?>
         <a class="od-nav-btn" href="<?php echo esc_url(orbitdine_get_vendor_dashboard_url()); ?>">Vendor Dashboard</a>
       <?php else: ?>
-        <a class="od-nav-btn" href="<?php echo esc_url(wp_login_url(orbitdine_get_vendor_dashboard_url())); ?>">Vendor Sign In</a>
+        <a class="od-nav-btn" href="<?php echo esc_url(home_url('/?view=login')); ?>">Vendor Sign In</a>
       <?php endif; ?>
       <a class="od-cart-btn" href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Your Restaurant</a>
     <?php endif; ?>
@@ -147,6 +147,76 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
       </div>
     </section>
 
+  <?php elseif ($view === 'login'): ?>
+    <section class="od-login-wrap">
+      <div class="od-login-ambient" aria-hidden="true">
+        <span class="od-float-item od-fi-1">🔥</span>
+        <span class="od-float-item od-fi-2">🍳</span>
+        <span class="od-float-item od-fi-3">🌿</span>
+        <span class="od-float-item od-fi-4">🌶️</span>
+        <span class="od-float-item od-fi-5">🍽️</span>
+      </div>
+
+      <div class="od-login-card" id="odLoginCard">
+        <div class="od-cloche-stage" aria-hidden="true">
+          <div class="od-cloche-ring"></div>
+          <div class="od-steam-group">
+            <span class="od-steam od-s1"></span>
+            <span class="od-steam od-s2"></span>
+            <span class="od-steam od-s3"></span>
+          </div>
+          <div class="od-cloche-core">👨‍🍳</div>
+        </div>
+
+        <div class="od-login-head">
+          <span class="od-eyebrow" style="margin-bottom:12px;">✨ Kitchen Command Center</span>
+          <h2>Welcome Back, Chef</h2>
+          <p>Sign in to manage your 360° menu, live orders, and table QR codes.</p>
+        </div>
+
+        <?php if (is_user_logged_in()): ?>
+          <div style="text-align:center;margin-top:16px;">
+            <p style="color:var(--teal);font-weight:600;margin-bottom:16px;">You're already signed in!</p>
+            <a class="od-btn-primary od-login-submit" href="<?php echo esc_url(orbitdine_get_vendor_dashboard_url()); ?>">Open Vendor Dashboard →</a>
+          </div>
+        <?php else: ?>
+          <form id="odLoginForm" class="od-login-form" novalidate>
+            <div class="od-field">
+              <label class="od-label" for="odLoginUser">Email or Username</label>
+              <input class="od-input od-login-inp" id="odLoginUser" name="username" type="text" autocomplete="username" placeholder="chef@restaurant.in" required>
+            </div>
+
+            <div class="od-field">
+              <label class="od-label" for="odLoginPass">Password</label>
+              <div class="od-pass-wrap">
+                <input class="od-input od-login-inp" id="odLoginPass" name="password" type="password" autocomplete="current-password" placeholder="••••••••" required style="margin-bottom:0;padding-right:44px;">
+                <button type="button" class="od-pass-toggle" id="odTogglePass" aria-label="Show password">👁️</button>
+              </div>
+            </div>
+
+            <div class="od-login-opts">
+              <label class="od-remember">
+                <input type="checkbox" id="odRememberMe" checked>
+                <span>Keep kitchen signed in</span>
+              </label>
+              <a class="od-forgot-link" href="<?php echo esc_url(wp_lostpassword_url()); ?>">Forgot password?</a>
+            </div>
+
+            <p id="odLoginError" class="od-login-error" role="alert"></p>
+
+            <button type="submit" class="od-btn-primary od-login-submit" id="odLoginSubmitBtn">
+              <span class="od-btn-text">Enter Kitchen Dashboard →</span>
+            </button>
+          </form>
+
+          <div class="od-login-foot">
+            New restaurant on OrbitDine?
+            <a href="<?php echo esc_url(home_url('/?view=register')); ?>">Register Free →</a>
+          </div>
+        <?php endif; ?>
+      </div>
+    </section>
+
   <?php elseif ($track_token): ?>
     <section class="od-track-card" data-token="<?php echo esc_attr($track_token); ?>">
       <p style="color:var(--muted);font-size:0.85rem;">Live Order Tracker</p>
@@ -206,7 +276,7 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
           <?php if (is_user_logged_in()): ?>
             <a class="od-btn-secondary" href="<?php echo esc_url(orbitdine_get_vendor_dashboard_url()); ?>">🏪 Open Vendor Dashboard →</a>
           <?php else: ?>
-            <a class="od-btn-secondary" href="<?php echo esc_url(wp_login_url(orbitdine_get_vendor_dashboard_url())); ?>">🔑 Vendor Sign In →</a>
+            <a class="od-btn-secondary" href="<?php echo esc_url(home_url('/?view=login')); ?>">🔑 Vendor Sign In →</a>
           <?php endif; ?>
         </div>
       </div>
