@@ -155,6 +155,12 @@ add_action('rest_api_init', function () {
         'callback'            => 'orbitdine_vendor_delete_dish',
         'permission_callback' => 'orbitdine_vendor_can_manage_dishes',
     ]);
+
+    register_rest_route('dine/v1', '/vendor/analytics', [
+        'methods'             => 'GET',
+        'callback'            => 'orbitdine_vendor_analytics',
+        'permission_callback' => 'orbitdine_vendor_can_manage_dishes',
+    ]);
 });
 
 function orbitdine_vendor_can_manage_dishes() {
@@ -277,6 +283,172 @@ function orbitdine_vendor_delete_dish($request) {
 
     wp_trash_post($dish_id);
     return ['success' => true];
+}
+
+function orbitdine_vendor_analytics() {
+    $user_id  = get_current_user_id();
+    $user     = wp_get_current_user();
+    $slug     = get_user_meta($user_id, '_orbitdine_vendor_slug', true) ?: sanitize_title($user->display_name);
+    $store_info = function_exists('dokan_get_store_info') ? dokan_get_store_info($user_id) : [];
+    $store_name = !empty($store_info['store_name']) ? $store_info['store_name'] : ($user->display_name ?: 'My Kitchen');
+
+    $currency = function_exists('get_woocommerce_currency_symbol') ? get_woocommerce_currency_symbol() : '₹';
+
+    $products = class_exists('WooCommerce')
+        ? wc_get_products(['author' => $user_id, 'limit' => 100, 'status' => 'publish'])
+        : [];
+    $vendor_product_ids = [];
+    $product_lookup = [];
+    foreach ($products as $p) {
+        $pid = $p->get_id();
+        $vendor_product_ids[$pid] = true;
+        $product_lookup[$pid] = [
+            'id'    => $pid,
+            'name'  => $p->get_name(),
+            'price' => (float) $p->get_price(),
+            'image' => wp_get_attachment_image_url($p->get_image_id(), 'thumbnail')
+                ?: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80',
+        ];
+    }
+
+    // Prepare 7-day buckets
+    $days = [];
+    for ($i = 6; $i >= 0; $i--) {
+        $ts  = strtotime("-{$i} days", current_time('timestamp'));
+        $key = date('Y-m-d', $ts);
+        $days[$key] = [
+            'date'    => $key,
+            'label'   => date('D', $ts),
+            'revenue' => 0.0,
+            'profit'  => 0.0,
+            'orders'  => 0,
+        ];
+    }
+
+    $total_revenue = 0.0;
+    $total_orders  = 0;
+    $active_orders = 0;
+    $dish_sales    = [];
+    $recent_orders = [];
+
+    if (class_exists('WooCommerce')) {
+        $orders = wc_get_orders([
+            'limit'   => 120,
+            'orderby' => 'date',
+            'order'   => 'DESC',
+            'status'  => ['completed', 'processing', 'on-hold', 'pending'],
+        ]);
+
+        foreach ($orders as $order) {
+            $order_vendor_total = 0.0;
+            $has_vendor_item    = false;
+
+            foreach ($order->get_items() as $item) {
+                $pid = (int) $item->get_product_id();
+                $is_mine = isset($vendor_product_ids[$pid]) || ((int) get_post_field('post_author', $pid) === $user_id);
+                if (!$is_mine) continue;
+
+                $has_vendor_item = true;
+                $qty  = max(1, (int) $item->get_quantity());
+                $line = (float) $item->get_total();
+                $order_vendor_total += $line;
+
+                if (!isset($dish_sales[$pid])) {
+                    $info = $product_lookup[$pid] ?? [
+                        'id'    => $pid,
+                        'name'  => $item->get_name(),
+                        'price' => $qty > 0 ? round($line / $qty, 2) : 0,
+                        'image' => 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?auto=format&fit=crop&w=200&q=80',
+                    ];
+                    $dish_sales[$pid] = [
+                        'id'      => $pid,
+                        'name'    => $info['name'],
+                        'image'   => $info['image'],
+                        'price'   => $info['price'],
+                        'qty'     => 0,
+                        'revenue' => 0.0,
+                    ];
+                }
+                $dish_sales[$pid]['qty']     += $qty;
+                $dish_sales[$pid]['revenue'] += $line;
+            }
+
+            if (!$has_vendor_item) continue;
+
+            $total_orders++;
+            $total_revenue += $order_vendor_total;
+            $status = $order->get_status();
+            if (in_array($status, ['processing', 'pending', 'on-hold'], true)) {
+                $active_orders++;
+            }
+
+            $created = $order->get_date_created();
+            $day_key = $created ? $created->date('Y-m-d') : '';
+            if ($day_key && isset($days[$day_key])) {
+                $days[$day_key]['revenue'] += $order_vendor_total;
+                $days[$day_key]['profit']  += round($order_vendor_total * 0.68, 2);
+                $days[$day_key]['orders']  += 1;
+            }
+
+            if (count($recent_orders) < 5) {
+                $recent_orders[] = [
+                    'id'       => $order->get_id(),
+                    'number'   => $order->get_order_number(),
+                    'customer' => $order->get_billing_first_name() ?: 'Guest',
+                    'mode'     => $order->get_meta('_service_mode') ?: 'pickup',
+                    'table'    => $order->get_meta('_table_number') ?: '',
+                    'status'   => $status,
+                    'total'    => round($order_vendor_total, 2),
+                    'time'     => $created ? $created->date('d M, h:i A') : '',
+                ];
+            }
+        }
+    }
+
+    usort($dish_sales, function ($a, $b) {
+        if ($b['qty'] === $a['qty']) {
+            return $b['revenue'] <=> $a['revenue'];
+        }
+        return $b['qty'] <=> $a['qty'];
+    });
+    $top_dishes = array_slice(array_values($dish_sales), 0, 5);
+
+    // Fallback: if no orders yet, show top published dishes with 0 sales so card isn't empty
+    if (empty($top_dishes) && !empty($product_lookup)) {
+        foreach (array_slice(array_values($product_lookup), 0, 4) as $p) {
+            $top_dishes[] = [
+                'id'      => $p['id'],
+                'name'    => $p['name'],
+                'image'   => $p['image'],
+                'price'   => $p['price'],
+                'qty'     => 0,
+                'revenue' => 0.0,
+            ];
+        }
+    }
+
+    $est_profit = round($total_revenue * 0.68, 2);
+
+    return [
+        'store_name' => $store_name,
+        'currency'   => $currency,
+        'urls'       => [
+            'store'    => home_url('/?vendor=' . $slug),
+            'add_dish' => function_exists('dokan_get_navigation_url') ? dokan_get_navigation_url('menu-dishes') : home_url('/dashboard/menu-dishes/'),
+            'orders'   => function_exists('dokan_get_navigation_url') ? dokan_get_navigation_url('orders') : home_url('/dashboard/orders/'),
+            'qr'       => function_exists('dokan_get_navigation_url') ? dokan_get_navigation_url('table-qr') : home_url('/dashboard/table-qr/'),
+        ],
+        'stats' => [
+            'total_revenue' => round($total_revenue, 2),
+            'est_profit'    => $est_profit,
+            'total_orders'  => $total_orders,
+            'active_orders' => $active_orders,
+            'total_dishes'  => count($products),
+        ],
+        'chart_7d'      => array_values($days),
+        'top_dishes'    => $top_dishes,
+        'recent_orders' => $recent_orders,
+    ];
 }
 
 function orbitdine_vendor_login($request) {
@@ -872,7 +1044,7 @@ add_action('init', function () {
     unregister_taxonomy_for_object_type('product_brand', 'product');
 }, 99);
 
-// 6. Fix OrbitDine dark-theme text contrast & card padding inside Dokan 5 React Vendor Dashboard
+// 6. OrbitDine Vendor Dashboard styling + Chef Command Center UI
 add_action('wp_head', function () {
     if (!is_user_logged_in()) return;
     ?>
@@ -905,6 +1077,204 @@ add_action('wp_head', function () {
         box-sizing: border-box !important;
         max-width: 100% !important;
         overflow-x: hidden !important;
+      }
+
+      /* Sleek OrbitDine Sidebar & Dashboard Surface */
+      .dokan-dashboard-wrap {
+        background: transparent !important;
+        gap: 20px;
+      }
+      .dokan-dashboard-wrap .dokan-dash-sidebar {
+        background: #141722 !important;
+        border: 1px solid rgba(255, 255, 255, 0.08) !important;
+        border-radius: 18px !important;
+        overflow: hidden !important;
+        box-shadow: 0 16px 40px rgba(0, 0, 0, 0.4) !important;
+      }
+      .dokan-dashboard-wrap .dokan-dash-sidebar ul.dokan-dashboard-menu li a {
+        color: #cbd5e1 !important;
+        transition: background 0.2s, color 0.2s, padding-left 0.2s !important;
+      }
+      .dokan-dashboard-wrap .dokan-dash-sidebar ul.dokan-dashboard-menu li.active a,
+      .dokan-dashboard-wrap .dokan-dash-sidebar ul.dokan-dashboard-menu li a:hover {
+        background: linear-gradient(90deg, rgba(255, 107, 53, 0.22), rgba(46, 196, 182, 0.08)) !important;
+        color: #fff !important;
+        border-left: 3px solid #ff6b35 !important;
+      }
+
+      /* ---- OrbitDine Chef Command Center (#odVendorCommandCenter) ---- */
+      #odVendorCommandCenter,
+      #odVendorCommandCenter * {
+        box-sizing: border-box;
+      }
+      #odVendorCommandCenter {
+        background: radial-gradient(circle at 10% 0%, rgba(255, 107, 53, 0.16), transparent 45%),
+                    radial-gradient(circle at 95% 15%, rgba(46, 196, 182, 0.14), transparent 45%),
+                    #0f121b;
+        border: 1px solid rgba(255, 159, 28, 0.25);
+        border-radius: 22px;
+        padding: 24px;
+        margin-bottom: 24px;
+        color: #f8fafc !important;
+        box-shadow: 0 22px 54px rgba(0, 0, 0, 0.48);
+        animation: odDashFade 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      #odVendorCommandCenter h1,
+      #odVendorCommandCenter h2,
+      #odVendorCommandCenter h3,
+      #odVendorCommandCenter h4,
+      #odVendorCommandCenter p,
+      #odVendorCommandCenter span,
+      #odVendorCommandCenter div {
+        color: inherit !important;
+      }
+      @keyframes odDashFade {
+        from { opacity: 0; transform: translateY(14px); }
+        to   { opacity: 1; transform: translateY(0); }
+      }
+      .od-cc-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+        gap: 14px; margin-bottom: 22px;
+      }
+      .od-cc-title-wrap { display: flex; flex-direction: column; gap: 4px; }
+      .od-cc-live-pill {
+        display: inline-flex; align-items: center; gap: 8px; width: fit-content;
+        background: rgba(46, 196, 182, 0.14); border: 1px solid rgba(46, 196, 182, 0.38);
+        color: #2ec4b6 !important; padding: 4px 12px; border-radius: 999px;
+        font-size: 11px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;
+      }
+      .od-cc-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #2ec4b6;
+        box-shadow: 0 0 0 0 rgba(46, 196, 182, 0.7);
+        animation: odPulseDot 1.8s infinite;
+      }
+      @keyframes odPulseDot {
+        0%   { box-shadow: 0 0 0 0 rgba(46, 196, 182, 0.7); }
+        70%  { box-shadow: 0 0 0 8px rgba(46, 196, 182, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(46, 196, 182, 0); }
+      }
+      .od-cc-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+      .od-cc-btn {
+        background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.14);
+        color: #f8fafc !important; padding: 8px 14px; border-radius: 999px;
+        font-size: 12.5px; font-weight: 700; text-decoration: none;
+        transition: transform 0.2s, border-color 0.2s, background 0.2s;
+      }
+      .od-cc-btn:hover { transform: translateY(-2px); border-color: #2ec4b6; background: rgba(46, 196, 182, 0.12); }
+      .od-cc-btn-hot {
+        background: linear-gradient(135deg, #ff6b35, #ff9f1c); border: none;
+        box-shadow: 0 6px 20px rgba(255, 107, 53, 0.35);
+      }
+
+      /* KPI Grid */
+      .od-cc-kpis {
+        display: grid; grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
+        gap: 14px; margin-bottom: 20px;
+      }
+      .od-cc-kpi {
+        background: #161a28; border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 16px; padding: 16px; position: relative; overflow: hidden;
+        transition: transform 0.25s, border-color 0.25s, box-shadow 0.25s;
+      }
+      .od-cc-kpi:hover {
+        transform: translateY(-4px);
+        border-color: rgba(255, 159, 28, 0.45);
+        box-shadow: 0 12px 28px rgba(0, 0, 0, 0.35);
+      }
+      .od-cc-kpi-lbl { font-size: 12px; color: #94a3b8 !important; font-weight: 600; }
+      .od-cc-kpi-val {
+        font-size: 24px; font-weight: 900; margin: 6px 0 4px;
+        background: linear-gradient(135deg, #ffffff, #cbd5e1);
+        -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      }
+      .od-cc-kpi-sub { font-size: 11.5px; color: #2ec4b6 !important; font-weight: 700; }
+
+      /* Main 2-Col Analytics */
+      .od-cc-grid {
+        display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+        gap: 16px;
+      }
+      @media (max-width: 900px) {
+        .od-cc-grid { grid-template-columns: 1fr; }
+      }
+      .od-cc-panel {
+        background: #161a28; border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 18px; padding: 18px;
+      }
+      .od-cc-panel-head {
+        display: flex; justify-content: space-between; align-items: center;
+        margin-bottom: 14px; gap: 10px;
+      }
+      .od-cc-panel-title { font-size: 15px; font-weight: 800; }
+      .od-cc-badge {
+        font-size: 11px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+        background: rgba(255, 107, 53, 0.16); color: #ff9f1c !important;
+        border: 1px solid rgba(255, 159, 28, 0.3);
+      }
+
+      /* Profit Chart */
+      .od-chart-box { position: relative; width: 100%; height: 210px; }
+      .od-chart-svg { width: 100%; height: 100%; overflow: visible; }
+      .od-chart-line {
+        stroke-dasharray: 1000; stroke-dashoffset: 1000;
+        animation: odDrawLine 1.4s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+      @keyframes odDrawLine { to { stroke-dashoffset: 0; } }
+      .od-chart-dot { cursor: pointer; transition: r 0.2s; }
+      .od-chart-dot:hover { r: 7; }
+      .od-chart-tip {
+        position: absolute; pointer-events: none; opacity: 0;
+        background: #0b0d13; border: 1px solid #2ec4b6; border-radius: 10px;
+        padding: 7px 10px; font-size: 11.5px; white-space: nowrap;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55); transition: opacity 0.15s;
+        z-index: 10;
+      }
+
+      /* Top Selling Dishes */
+      .od-top-list { display: flex; flex-direction: column; gap: 11px; }
+      .od-top-item {
+        display: flex; align-items: center; gap: 11px;
+        background: rgba(255, 255, 255, 0.03); padding: 9px 11px; border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+      }
+      .od-top-rank {
+        width: 24px; height: 24px; border-radius: 50%; display: flex;
+        align-items: center; justify-content: center; font-size: 11px; font-weight: 900;
+        background: rgba(255, 159, 28, 0.18); color: #ff9f1c !important; flex-shrink: 0;
+      }
+      .od-top-img {
+        width: 38px; height: 38px; border-radius: 10px; object-fit: cover; flex-shrink: 0;
+      }
+      .od-top-info { flex: 1; min-width: 0; }
+      .od-top-name {
+        font-size: 13px; font-weight: 700; white-space: nowrap;
+        overflow: hidden; text-overflow: ellipsis;
+      }
+      .od-top-bar-bg {
+        height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.08);
+        margin-top: 5px; overflow: hidden;
+      }
+      .od-top-bar-fill {
+        height: 100%; border-radius: 999px;
+        background: linear-gradient(90deg, #ff6b35, #2ec4b6);
+        transition: width 1s cubic-bezier(0.22, 1, 0.36, 1);
+      }
+      .od-top-meta { text-align: right; font-size: 11.5px; flex-shrink: 0; }
+
+      /* Recent Orders */
+      .od-recent-wrap { margin-top: 16px; }
+      .od-recent-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+      .od-recent-card {
+        background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.07);
+        border-radius: 12px; padding: 11px 13px; display: flex; flex-direction: column; gap: 4px;
+      }
+      .od-status-pill {
+        font-size: 10.5px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+        text-transform: uppercase; width: fit-content;
+        background: rgba(46, 196, 182, 0.16); color: #2ec4b6 !important;
+      }
+      .od-status-pill.processing, .od-status-pill.pending {
+        background: rgba(255, 159, 28, 0.18); color: #ff9f1c !important;
       }
     </style>
     <?php
@@ -972,12 +1342,224 @@ add_action('wp_footer', function () {
         });
       }
 
+      const restAnalyticsUrl = '<?php echo esc_js(esc_url_raw(rest_url('dine/v1/vendor/analytics'))); ?>';
+      const restNonce = '<?php echo esc_js(wp_create_nonce('wp_rest')); ?>';
+      let cachedAnalytics = null;
+
+      function isDashboardOverview() {
+        const p = window.location.pathname.replace(/\/+$/, '');
+        if (!p.includes('/dashboard')) return false;
+        const subRoutes = ['/products', '/orders', '/menu-dishes', '/table-qr', '/settings', '/reviews', '/coupons', '/reports', '/withdraw', '/tools', '/followers'];
+        return !subRoutes.some(function (r) { return p.includes(r); });
+      }
+
+      function animateCount(el, target, prefix) {
+        const duration = 700;
+        const start = performance.now();
+        function step(now) {
+          const t = Math.min(1, (now - start) / duration);
+          const eased = 1 - Math.pow(1 - t, 3);
+          const val = Math.round(target * eased);
+          el.textContent = (prefix || '') + val.toLocaleString('en-IN');
+          if (t < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      }
+
+      function buildProfitChart(days, cur) {
+        const w = 520, h = 190, padX = 28, padY = 22;
+        const maxVal = Math.max(100, ...days.map(function (d) { return Math.max(d.revenue, d.profit); }));
+        const stepX = (w - padX * 2) / Math.max(1, days.length - 1);
+
+        const revPts = days.map(function (d, i) {
+          const x = padX + i * stepX;
+          const y = h - padY - ((d.revenue / maxVal) * (h - padY * 2));
+          return { x: x, y: y, d: d };
+        });
+        const profPts = days.map(function (d, i) {
+          const x = padX + i * stepX;
+          const y = h - padY - ((d.profit / maxVal) * (h - padY * 2));
+          return { x: x, y: y, d: d };
+        });
+
+        function toPath(pts) {
+          return pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + p.x.toFixed(1) + ',' + p.y.toFixed(1); }).join(' ');
+        }
+        const revPath = toPath(revPts);
+        const profPath = toPath(profPts);
+        const areaPath = revPath + ' L' + revPts[revPts.length - 1].x.toFixed(1) + ',' + (h - padY) + ' L' + revPts[0].x.toFixed(1) + ',' + (h - padY) + ' Z';
+
+        const dotsHtml = revPts.map(function (p, idx) {
+          return '<circle class="od-chart-dot" cx="' + p.x.toFixed(1) + '" cy="' + p.y.toFixed(1) + '" r="4.5" fill="#ff9f1c" stroke="#0f121b" stroke-width="2" data-idx="' + idx + '"></circle>' +
+                 '<circle class="od-chart-dot" cx="' + profPts[idx].x.toFixed(1) + '" cy="' + profPts[idx].y.toFixed(1) + '" r="4" fill="#2ec4b6" stroke="#0f121b" stroke-width="2" data-idx="' + idx + '"></circle>' +
+                 '<text x="' + p.x.toFixed(1) + '" y="' + (h - 4) + '" text-anchor="middle" fill="#94a3b8" font-size="10.5">' + p.d.label + '</text>';
+        }).join('');
+
+        return '<svg class="od-chart-svg" viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none">' +
+          '<defs>' +
+            '<linearGradient id="odRevGrad" x1="0" y1="0" x2="0" y2="1">' +
+              '<stop offset="0%" stop-color="#ff6b35" stop-opacity="0.38"/>' +
+              '<stop offset="100%" stop-color="#ff6b35" stop-opacity="0"/>' +
+            '</linearGradient>' +
+          '</defs>' +
+          '<line x1="' + padX + '" y1="' + (h - padY) + '" x2="' + (w - padX) + '" y2="' + (h - padY) + '" stroke="rgba(255,255,255,0.08)"/>' +
+          '<path d="' + areaPath + '" fill="url(#odRevGrad)"/>' +
+          '<path class="od-chart-line" d="' + revPath + '" fill="none" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/>' +
+          '<path class="od-chart-line" d="' + profPath + '" fill="none" stroke="#2ec4b6" stroke-width="2.5" stroke-dasharray="5 4" stroke-linecap="round"/>' +
+          dotsHtml +
+        '</svg><div class="od-chart-tip" id="odChartTip"></div>';
+      }
+
+      function renderCommandCenter(container, d) {
+        let wrap = document.getElementById('odVendorCommandCenter');
+        if (!wrap) {
+          wrap = document.createElement('section');
+          wrap.id = 'odVendorCommandCenter';
+          container.prepend(wrap);
+        }
+
+        const cur = d.currency || '₹';
+        const maxQty = Math.max(1, ...(d.top_dishes || []).map(function (x) { return x.qty; }));
+        const medals = ['🥇', '🥈', '🥉'];
+
+        const topHtml = (d.top_dishes && d.top_dishes.length)
+          ? d.top_dishes.map(function (dish, i) {
+              const pct = dish.qty > 0 ? Math.max(12, Math.round((dish.qty / maxQty) * 100)) : 8;
+              return '<div class="od-top-item">' +
+                '<div class="od-top-rank">' + (medals[i] || ('#' + (i + 1))) + '</div>' +
+                '<img class="od-top-img" src="' + dish.image + '" alt="">' +
+                '<div class="od-top-info">' +
+                  '<div class="od-top-name">' + dish.name + '</div>' +
+                  '<div class="od-top-bar-bg"><div class="od-top-bar-fill" style="width:' + pct + '%"></div></div>' +
+                '</div>' +
+                '<div class="od-top-meta">' +
+                  '<div style="font-weight:800;color:#ff9f1c;">' + dish.qty + ' sold</div>' +
+                  '<div style="color:#94a3b8;">' + cur + dish.revenue.toLocaleString('en-IN') + '</div>' +
+                '</div>' +
+              '</div>';
+            }).join('')
+          : '<p style="color:#94a3b8;font-size:13px;">Add dishes to see your top-selling leaderboard here.</p>';
+
+        const recentHtml = (d.recent_orders && d.recent_orders.length)
+          ? d.recent_orders.map(function (o) {
+              const modeTxt = o.mode === 'dine_in' && o.table ? ('Table #' + o.table) : 'Self-Pickup';
+              return '<div class="od-recent-card">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+                  '<strong style="font-size:13px;">Order #' + o.number + '</strong>' +
+                  '<span class="od-status-pill ' + o.status + '">' + o.status + '</span>' +
+                '</div>' +
+                '<div style="font-size:12px;color:#94a3b8;">' + o.customer + ' • ' + modeTxt + '</div>' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;margin-top:4px;">' +
+                  '<span style="font-weight:800;color:#2ec4b6;">' + cur + o.total.toLocaleString('en-IN') + '</span>' +
+                  '<span style="font-size:11px;color:#64748b;">' + o.time + '</span>' +
+                '</div>' +
+              '</div>';
+            }).join('')
+          : '<p style="color:#94a3b8;font-size:13px;">No orders yet — share your Table QR or Live Menu link to start receiving orders!</p>';
+
+        wrap.innerHTML =
+          '<div class="od-cc-head">' +
+            '<div class="od-cc-title-wrap">' +
+              '<span class="od-cc-live-pill"><span class="od-cc-dot"></span> Kitchen Live</span>' +
+              '<h2 style="margin:4px 0 0;font-size:22px;font-weight:900;">👨‍🍳 ' + d.store_name + ' — Command Center</h2>' +
+            '</div>' +
+            '<div class="od-cc-actions">' +
+              '<a class="od-cc-btn od-cc-btn-hot" href="' + d.urls.add_dish + '">+ Add Dish</a>' +
+              '<a class="od-cc-btn" href="' + d.urls.qr + '">📱 Table QR</a>' +
+              '<a class="od-cc-btn" href="' + d.urls.orders + '">📦 Orders</a>' +
+              '<a class="od-cc-btn" target="_blank" href="' + d.urls.store + '">👀 Live Menu ↗</a>' +
+            '</div>' +
+          '</div>' +
+          '<div class="od-cc-kpis">' +
+            '<div class="od-cc-kpi"><div class="od-cc-kpi-lbl">💰 Total Revenue</div><div class="od-cc-kpi-val" data-count="' + d.stats.total_revenue + '" data-prefix="' + cur + '">' + cur + '0</div><div class="od-cc-kpi-sub">All-time sales</div></div>' +
+            '<div class="od-cc-kpi"><div class="od-cc-kpi-lbl">📈 Est. Net Profit</div><div class="od-cc-kpi-val" data-count="' + d.stats.est_profit + '" data-prefix="' + cur + '">' + cur + '0</div><div class="od-cc-kpi-sub">~68% margin est.</div></div>' +
+            '<div class="od-cc-kpi"><div class="od-cc-kpi-lbl">🔥 Kitchen Orders</div><div class="od-cc-kpi-val" data-count="' + d.stats.total_orders + '" data-prefix="">0</div><div class="od-cc-kpi-sub">' + d.stats.active_orders + ' active in kitchen</div></div>' +
+            '<div class="od-cc-kpi"><div class="od-cc-kpi-lbl">🍽️ Published Dishes</div><div class="od-cc-kpi-val" data-count="' + d.stats.total_dishes + '" data-prefix="">0</div><div class="od-cc-kpi-sub">Live on 360° menu</div></div>' +
+          '</div>' +
+          '<div class="od-cc-grid">' +
+            '<div class="od-cc-panel">' +
+              '<div class="od-cc-panel-head">' +
+                '<span class="od-cc-panel-title">📊 7-Day Revenue & Profit Trend</span>' +
+                '<span class="od-cc-badge">🟠 Revenue &nbsp; 🟢 Est. Profit</span>' +
+              '</div>' +
+              '<div class="od-chart-box" id="odChartBox">' + buildProfitChart(d.chart_7d, cur) + '</div>' +
+            '</div>' +
+            '<div class="od-cc-panel">' +
+              '<div class="od-cc-panel-head">' +
+                '<span class="od-cc-panel-title">🏆 Most Selling Dishes</span>' +
+                '<span class="od-cc-badge">Top ' + (d.top_dishes ? d.top_dishes.length : 0) + '</span>' +
+              '</div>' +
+              '<div class="od-top-list">' + topHtml + '</div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="od-cc-panel od-recent-wrap">' +
+            '<div class="od-cc-panel-head">' +
+              '<span class="od-cc-panel-title">⚡ Recent Kitchen Orders</span>' +
+              '<a href="' + d.urls.orders + '" style="font-size:12px;color:#2ec4b6;font-weight:700;text-decoration:none;">View All →</a>' +
+            '</div>' +
+            '<div class="od-recent-list">' + recentHtml + '</div>' +
+          '</div>';
+
+        wrap.querySelectorAll('.od-cc-kpi-val').forEach(function (el) {
+          animateCount(el, parseFloat(el.dataset.count || '0'), el.dataset.prefix || '');
+        });
+
+        const tip = document.getElementById('odChartTip');
+        const box = document.getElementById('odChartBox');
+        if (tip && box) {
+          box.querySelectorAll('.od-chart-dot').forEach(function (dot) {
+            dot.addEventListener('mouseenter', function () {
+              const day = d.chart_7d[parseInt(dot.dataset.idx, 10)];
+              if (!day) return;
+              tip.innerHTML = '<strong>' + day.date + '</strong><br>Rev: ' + cur + day.revenue.toLocaleString('en-IN') +
+                              '<br>Profit: ' + cur + day.profit.toLocaleString('en-IN') +
+                              '<br>Orders: ' + day.orders;
+              tip.style.left = Math.min(box.clientWidth - 130, Math.max(8, dot.cx.baseVal.value - 45)) + 'px';
+              tip.style.top = Math.max(4, dot.cy.baseVal.value - 64) + 'px';
+              tip.style.opacity = '1';
+            });
+            dot.addEventListener('mouseleave', function () { tip.style.opacity = '0'; });
+          });
+        }
+      }
+
+      async function mountCommandCenter() {
+        const existing = document.getElementById('odVendorCommandCenter');
+        if (!isDashboardOverview()) {
+          if (existing) existing.style.display = 'none';
+          return;
+        }
+        const container = document.querySelector('#dokan-vendor-dashboard-root main') ||
+                          document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
+        if (!container) return;
+
+        if (existing) {
+          existing.style.display = 'block';
+          return;
+        }
+        try {
+          if (!cachedAnalytics) {
+            const res = await fetch(restAnalyticsUrl, {
+              headers: { 'X-WP-Nonce': restNonce },
+              credentials: 'same-origin'
+            });
+            if (!res.ok) return;
+            cachedAnalytics = await res.json();
+          }
+          renderCommandCenter(container, cachedAnalytics);
+        } catch (e) {}
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         cleanDokanFields();
-        setTimeout(cleanDokanFields, 600);
-        setTimeout(cleanDokanFields, 1500);
+        mountCommandCenter();
+        setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 600);
+        setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 1500);
         document.addEventListener('click', function () {
-          setTimeout(cleanDokanFields, 350);
+          setTimeout(function () { cleanDokanFields(); mountCommandCenter(); }, 350);
+        });
+        window.addEventListener('popstate', function () {
+          setTimeout(mountCommandCenter, 250);
         });
       });
     })();
