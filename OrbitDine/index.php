@@ -5,39 +5,60 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <?php wp_head(); ?>
 </head>
-<body <?php body_class(); ?>>
-
 <?php
-$view        = isset($_GET['view']) ? sanitize_text_field($_GET['view']) : '';
-$track_token = isset($_GET['track']) ? sanitize_text_field($_GET['track']) : '';
-$table_no    = isset($_GET['table']) ? sanitize_text_field($_GET['table']) : '';
-$vendor_slug = isset($_GET['vendor']) ? sanitize_title($_GET['vendor']) : '';
-$vendors     = get_option('orbitdine_vendors', []);
-$vendor_info = ($vendor_slug && isset($vendors[$vendor_slug])) ? $vendors[$vendor_slug] : null;
+$view           = isset($_GET['view']) ? sanitize_text_field($_GET['view']) : '';
+$track_token    = isset($_GET['track']) ? sanitize_text_field($_GET['track']) : '';
+$table_no       = isset($_GET['table']) ? sanitize_text_field($_GET['table']) : '';
+$vendor_slug    = isset($_GET['vendor']) ? sanitize_title($_GET['vendor']) : '';
+$vendors        = get_option('orbitdine_vendors', []);
+$vendor_info    = ($vendor_slug && isset($vendors[$vendor_slug])) ? $vendors[$vendor_slug] : null;
+$vendor_user_id = ($vendor_info && !empty($vendor_info['user_id'])) ? (int) $vendor_info['user_id'] : 0;
 
 if (function_exists('dokan_is_store_page') && dokan_is_store_page()) {
   $store_slug = get_query_var('store');
   $store_user = $store_slug ? get_user_by('slug', $store_slug) : get_userdata(get_query_var('author'));
   if ($store_user) {
-    $store_info  = function_exists('dokan_get_store_info') ? dokan_get_store_info($store_user->ID) : [];
-    $vendor_info = [
-      'name' => !empty($store_info['store_name']) ? $store_info['store_name'] : $store_user->display_name,
-      'slug' => $store_user->user_nicename,
+    $vendor_user_id = (int) $store_user->ID;
+    $store_info     = function_exists('dokan_get_store_info') ? dokan_get_store_info($vendor_user_id) : [];
+    $vendor_info    = [
+      'user_id' => $vendor_user_id,
+      'name'    => !empty($store_info['store_name']) ? $store_info['store_name'] : $store_user->display_name,
+      'slug'    => $store_user->user_nicename,
     ];
   }
 } elseif ($vendor_slug && !$vendor_info) {
   $u = get_user_by('slug', $vendor_slug);
   if ($u) {
-    $store_info  = function_exists('dokan_get_store_info') ? dokan_get_store_info($u->ID) : [];
-    $vendor_info = [
-      'name' => !empty($store_info['store_name']) ? $store_info['store_name'] : $u->display_name,
-      'slug' => $u->user_nicename,
+    $vendor_user_id = (int) $u->ID;
+    $store_info     = function_exists('dokan_get_store_info') ? dokan_get_store_info($vendor_user_id) : [];
+    $vendor_info    = [
+      'user_id' => $vendor_user_id,
+      'name'    => !empty($store_info['store_name']) ? $store_info['store_name'] : $u->display_name,
+      'slug'    => $u->user_nicename,
     ];
   }
 }
 
-$is_menu     = ($view === 'demo' || $vendor_info !== null);
+$vendor_banner = '';
+$vendor_logo   = '';
+if ($vendor_user_id && function_exists('dokan_get_store_info')) {
+  $s_info = dokan_get_store_info($vendor_user_id);
+  if (!empty($s_info['banner'])) {
+    $vendor_banner = wp_get_attachment_image_url((int) $s_info['banner'], 'large') ?: '';
+  }
+  if (!empty($s_info['gravatar'])) {
+    $vendor_logo = wp_get_attachment_image_url((int) $s_info['gravatar'], 'thumbnail') ?: '';
+  }
+}
+
+$is_menu = ($view === 'demo' || $vendor_info !== null);
+$allowed_tpls = ['cosmic', 'royal', 'emerald', 'bistro'];
+$theme_param  = isset($_GET['theme']) ? sanitize_key($_GET['theme']) : '';
+$saved_tpl    = $vendor_user_id ? get_user_meta($vendor_user_id, '_orbitdine_theme_template', true) : 'cosmic';
+$customer_tpl = in_array($theme_param, $allowed_tpls, true) ? $theme_param : (in_array($saved_tpl, $allowed_tpls, true) ? $saved_tpl : 'cosmic');
+$body_extra   = $is_menu ? ['od-tpl-' . $customer_tpl] : [];
 ?>
+<body <?php body_class($body_extra); ?>>
 
 <header class="od-header">
   <div class="od-brand">
@@ -234,10 +255,20 @@ $is_menu     = ($view === 'demo' || $vendor_info !== null);
     </section>
 
   <?php elseif ($is_menu): ?>
-    <section class="od-hero">
-      <div>
-        <h1><?php echo $vendor_info ? esc_html($vendor_info['name'] . ' — Live Menu') : 'Interactive Customer Demo Menu'; ?></h1>
-        <p>Hover or tap any square dish to morph it into a glowing sun/clock with its ingredients orbiting around it. Tap any ingredient to toggle it off, then add straight to cart.</p>
+    <?php
+      $hero_style = $vendor_banner
+        ? 'background-image: linear-gradient(90deg, rgba(11,13,19,0.92) 0%, rgba(11,13,19,0.68) 65%, rgba(11,13,19,0.88) 100%), url(\'' . esc_url($vendor_banner) . '\'); background-size: cover; background-position: center;'
+        : '';
+    ?>
+    <section class="od-hero <?php echo $vendor_banner ? 'od-hero-branded' : ''; ?>" style="<?php echo $hero_style; ?>">
+      <div style="display:flex;align-items:center;gap:16px;">
+        <?php if ($vendor_logo): ?>
+          <img src="<?php echo esc_url($vendor_logo); ?>" alt="" style="width:62px;height:62px;border-radius:16px;object-fit:cover;border:2px solid var(--accent-2);box-shadow:0 8px 24px rgba(0,0,0,0.45);flex-shrink:0;">
+        <?php endif; ?>
+        <div>
+          <h1><?php echo $vendor_info ? esc_html($vendor_info['name'] . ' — Live Menu') : 'Interactive Customer Demo Menu'; ?></h1>
+          <p>Hover or tap any square dish to morph it into a glowing sun/clock with its ingredients orbiting around it. Tap any ingredient to toggle it off, then add straight to cart.</p>
+        </div>
       </div>
       <div class="od-mode-switch" id="odModeSwitch">
         <button class="od-mode-btn <?php echo $table_no ? 'active' : ''; ?>" data-mode="dine_in">Dine-In (Table)</button>

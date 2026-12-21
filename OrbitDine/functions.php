@@ -169,6 +169,12 @@ add_action('rest_api_init', function () {
         'callback'            => 'orbitdine_vendor_analytics',
         'permission_callback' => 'orbitdine_vendor_can_manage_dishes',
     ]);
+
+    register_rest_route('dine/v1', '/vendor/template', [
+        'methods'             => ['GET', 'POST'],
+        'callback'            => 'orbitdine_vendor_template_handler',
+        'permission_callback' => 'orbitdine_vendor_can_manage_dishes',
+    ]);
 });
 
 function orbitdine_vendor_can_manage_dishes() {
@@ -293,6 +299,75 @@ function orbitdine_vendor_delete_dish($request) {
 
     wp_trash_post($dish_id);
     return ['success' => true];
+}
+
+function orbitdine_get_customer_templates() {
+    return [
+        'cosmic' => [
+            'key'     => 'cosmic',
+            'name'    => 'Orbit Cosmic',
+            'tagline' => 'Deep Space • Flame Orange & Teal',
+            'bg'      => '#0b0d13',
+            'accent'  => '#ff6b35',
+            'accent2' => '#2ec4b6',
+        ],
+        'royal' => [
+            'key'     => 'royal',
+            'name'    => 'Royal Saffron',
+            'tagline' => 'Fine Dining • Saffron Gold & Velvet',
+            'bg'      => '#120b0e',
+            'accent'  => '#f59e0b',
+            'accent2' => '#fbbf24',
+        ],
+        'emerald' => [
+            'key'     => 'emerald',
+            'name'    => 'Botanical Garden',
+            'tagline' => 'Organic Cafe • Emerald & Fresh Mint',
+            'bg'      => '#081410',
+            'accent'  => '#10b981',
+            'accent2' => '#a3e635',
+        ],
+        'bistro' => [
+            'key'     => 'bistro',
+            'name'    => 'Midnight Bistro',
+            'tagline' => 'Modern Lounge • Neon Magenta & Cyan',
+            'bg'      => '#0a0b1a',
+            'accent'  => '#ec4899',
+            'accent2' => '#06b6d4',
+        ],
+    ];
+}
+
+function orbitdine_vendor_template_handler($request) {
+    $user_id   = get_current_user_id();
+    $user      = wp_get_current_user();
+    $slug      = get_user_meta($user_id, '_orbitdine_vendor_slug', true) ?: sanitize_title($user->display_name);
+    $templates = orbitdine_get_customer_templates();
+
+    if ($request->get_method() === 'POST') {
+        $params = $request->get_json_params();
+        $tpl    = sanitize_key($params['template'] ?? 'cosmic');
+        if (!isset($templates[$tpl])) {
+            return new WP_Error('invalid_template', 'Invalid template selected.', ['status' => 400]);
+        }
+        update_user_meta($user_id, '_orbitdine_theme_template', $tpl);
+        return [
+            'success'   => true,
+            'template'  => $tpl,
+            'store_url' => home_url('/?vendor=' . $slug),
+            'templates' => array_values($templates),
+        ];
+    }
+
+    $current = get_user_meta($user_id, '_orbitdine_theme_template', true) ?: 'cosmic';
+    if (!isset($templates[$current])) $current = 'cosmic';
+
+    return [
+        'success'   => true,
+        'template'  => $current,
+        'store_url' => home_url('/?vendor=' . $slug),
+        'templates' => array_values($templates),
+    ];
 }
 
 function orbitdine_vendor_analytics() {
@@ -2120,6 +2195,100 @@ add_action('wp_footer', function () {
         main.style.setProperty('z-index', '15', 'important');
       }
 
+      const restTemplateUrl = '<?php echo esc_js(esc_url_raw(rest_url('dine/v1/vendor/template'))); ?>';
+      let cachedTemplateData = null;
+
+      async function mountSettingsTemplatePicker() {
+        const isSettings = window.location.href.toLowerCase().includes('settings');
+        const existing = document.getElementById('odTemplatePicker');
+        if (!isSettings) {
+          if (existing) existing.style.display = 'none';
+          return;
+        }
+        const main = document.querySelector('#dokan-vendor-dashboard-root main') ||
+                     document.querySelector('#dokan-vendor-dashboard-root [role="main"]') ||
+                     document.querySelector('.dokan-dashboard-wrap .dokan-dashboard-content');
+        if (!main) return;
+
+        if (existing) {
+          existing.style.display = 'block';
+          return;
+        }
+
+        try {
+          if (!cachedTemplateData) {
+            const res = await fetch(restTemplateUrl, {
+              headers: { 'X-WP-Nonce': restNonce },
+              credentials: 'same-origin'
+            });
+            if (!res.ok) return;
+            cachedTemplateData = await res.json();
+          }
+          const d = cachedTemplateData;
+          const wrap = document.createElement('div');
+          wrap.id = 'odTemplatePicker';
+          wrap.style.cssText = 'background:#0f121b;border:1px solid rgba(255,159,28,0.28);border-radius:18px;padding:20px;margin-bottom:22px;color:#f8fafc;';
+
+          function drawPicker() {
+            const cardsHtml = (d.templates || []).map(function (t) {
+              const active = t.key === d.template;
+              return '<div class="od-tpl-card" style="background:' + t.bg + ';border:2px solid ' + (active ? t.accent : 'rgba(255,255,255,0.12)') + ';border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;position:relative;">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">' +
+                  '<strong style="color:#fff;font-size:14px;">' + t.name + '</strong>' +
+                  (active ? '<span style="font-size:10px;font-weight:800;padding:2px 8px;border-radius:999px;background:' + t.accent + ';color:#fff;">ACTIVE</span>' : '') +
+                '</div>' +
+                '<div style="font-size:11.5px;color:#cbd5e1;">' + t.tagline + '</div>' +
+                '<div style="display:flex;gap:6px;margin:2px 0;">' +
+                  '<span style="width:20px;height:8px;border-radius:999px;background:' + t.accent + ';"></span>' +
+                  '<span style="width:20px;height:8px;border-radius:999px;background:' + t.accent2 + ';"></span>' +
+                '</div>' +
+                '<div style="display:flex;gap:8px;margin-top:auto;padding-top:6px;">' +
+                  '<button type="button" class="od-tpl-apply" data-key="' + t.key + '" style="flex:1;padding:6px 10px;border-radius:999px;border:none;cursor:pointer;font-size:12px;font-weight:700;background:' + (active ? 'rgba(255,255,255,0.14)' : 'linear-gradient(135deg,' + t.accent + ',' + t.accent2 + ')') + ';color:#fff;">' + (active ? '✓ Active' : 'Use Template') + '</button>' +
+                  '<a target="_blank" href="' + d.store_url + '&theme=' + t.key + '" style="padding:6px 10px;border-radius:999px;border:1px solid rgba(255,255,255,0.2);color:#e2e8f0;font-size:11.5px;font-weight:700;text-decoration:none;">Preview ↗</a>' +
+                '</div>' +
+              '</div>';
+            }).join('');
+
+            wrap.innerHTML =
+              '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">' +
+                '<div>' +
+                  '<h3 style="margin:0;color:#fff;font-size:17px;font-weight:800;">🎨 Customer Menu Storefront Templates</h3>' +
+                  '<p style="margin:4px 0 0;color:#94a3b8;font-size:12.5px;">Choose a premium look &amp; feel for your public customer ordering page.</p>' +
+                '</div>' +
+                '<a target="_blank" href="' + d.store_url + '" style="padding:7px 14px;border-radius:999px;background:rgba(46,196,182,0.16);border:1px solid rgba(46,196,182,0.4);color:#2ec4b6;font-size:12px;font-weight:700;text-decoration:none;">Open Live Store ↗</a>' +
+              '</div>' +
+              '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">' + cardsHtml + '</div>';
+
+            wrap.querySelectorAll('.od-tpl-apply').forEach(function (btn) {
+              btn.addEventListener('click', async function () {
+                const key = btn.dataset.key;
+                btn.disabled = true;
+                btn.textContent = 'Saving...';
+                try {
+                  const res = await fetch(restTemplateUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ template: key })
+                  });
+                  const json = await res.json();
+                  if (res.ok && json.success) {
+                    d.template = json.template;
+                    drawPicker();
+                  }
+                } catch (e) {
+                  btn.disabled = false;
+                  btn.textContent = 'Use Template';
+                }
+              });
+            });
+          }
+
+          drawPicker();
+          main.prepend(wrap);
+        } catch (e) {}
+      }
+
       document.addEventListener('DOMContentLoaded', function () {
         let lastHref = window.location.href;
         function syncAll() {
@@ -2128,6 +2297,7 @@ add_action('wp_footer', function () {
           mountCommandCenter();
           mountCustomTab();
           alignDokanMain();
+          mountSettingsTemplatePicker();
         }
         syncAll();
         setTimeout(syncAll, 600);
