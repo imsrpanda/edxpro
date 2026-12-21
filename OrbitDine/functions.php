@@ -429,8 +429,15 @@ function orbitdine_vendor_analytics() {
 
     $est_profit = round($total_revenue * 0.68, 2);
 
+    $banner_id  = !empty($store_info['banner']) ? (int) $store_info['banner'] : 0;
+    $banner_url = $banner_id ? (wp_get_attachment_image_url($banner_id, 'large') ?: '') : '';
+    $logo_id    = !empty($store_info['gravatar']) ? (int) $store_info['gravatar'] : 0;
+    $logo_url   = $logo_id ? (wp_get_attachment_image_url($logo_id, 'thumbnail') ?: '') : '';
+
     return [
         'store_name' => $store_name,
+        'banner_url' => $banner_url,
+        'logo_url'   => $logo_url,
         'currency'   => $currency,
         'urls'       => [
             'store'    => home_url('/?vendor=' . $slug),
@@ -1093,7 +1100,6 @@ add_action('wp_head', function () {
       #dokan-vendor-dashboard-root select {
         color: #0f172a !important;
       }
-      #dokan-vendor-dashboard-root main,
       .dokan-dashboard-wrap .dokan-dashboard-content {
         padding: 20px 24px !important;
         box-sizing: border-box !important;
@@ -1103,9 +1109,30 @@ add_action('wp_head', function () {
       .media-modal, .media-modal * {
         color: #1e293b;
       }
+      body.od-is-overview #dokan-vendor-dashboard-root main {
+        display: flex !important;
+        flex-direction: column !important;
+        justify-content: flex-start !important;
+        align-items: stretch !important;
+      }
       body.od-is-overview #dokan-vendor-dashboard-root main > *:not(#odVendorCommandCenter),
       body.od-is-overview .dokan-dashboard-wrap .dokan-dashboard-content > *:not(#odVendorCommandCenter) {
         display: none !important;
+      }
+      .od-cc-banner {
+        position: relative;
+        border-radius: 16px;
+        padding: 22px 20px;
+        margin-bottom: 20px;
+        background-size: cover;
+        background-position: center;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        overflow: hidden;
+      }
+      .od-cc-logo {
+        width: 52px; height: 52px; border-radius: 14px; object-fit: cover;
+        border: 2px solid rgba(255, 159, 28, 0.7); flex-shrink: 0;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
       }
 
       /* Sleek OrbitDine Sidebar & Dashboard Surface */
@@ -1489,17 +1516,29 @@ add_action('wp_footer', function () {
             }).join('')
           : '<p style="color:#94a3b8;font-size:13px;">No orders yet — share your Table QR or Live Menu link to start receiving orders!</p>';
 
+        const bannerStyle = d.banner_url
+          ? 'background-image: linear-gradient(90deg, rgba(15,18,27,0.92) 0%, rgba(15,18,27,0.62) 60%, rgba(15,18,27,0.82) 100%), url(\'' + d.banner_url + '\');'
+          : 'background: linear-gradient(135deg, rgba(255,107,53,0.18), rgba(46,196,182,0.14));';
+        const logoHtml = d.logo_url
+          ? '<img class="od-cc-logo" src="' + d.logo_url + '" alt="">'
+          : '';
+
         wrap.innerHTML =
-          '<div class="od-cc-head">' +
-            '<div class="od-cc-title-wrap">' +
-              '<span class="od-cc-live-pill"><span class="od-cc-dot"></span> Kitchen Live</span>' +
-              '<h2 style="margin:4px 0 0;font-size:22px;font-weight:900;">👨‍🍳 ' + d.store_name + ' — Command Center</h2>' +
-            '</div>' +
-            '<div class="od-cc-actions">' +
-              '<a class="od-cc-btn od-cc-btn-hot" href="' + d.urls.add_dish + '">+ Add Dish</a>' +
-              '<a class="od-cc-btn" href="' + d.urls.qr + '">📱 Table QR</a>' +
-              '<a class="od-cc-btn" href="' + d.urls.orders + '">📦 Orders</a>' +
-              '<a class="od-cc-btn" target="_blank" href="' + d.urls.store + '">👀 Live Menu ↗</a>' +
+          '<div class="od-cc-banner" style="' + bannerStyle + '">' +
+            '<div class="od-cc-head" style="margin-bottom:0;">' +
+              '<div style="display:flex;align-items:center;gap:14px;">' +
+                logoHtml +
+                '<div class="od-cc-title-wrap">' +
+                  '<span class="od-cc-live-pill"><span class="od-cc-dot"></span> Kitchen Live</span>' +
+                  '<h2 style="margin:4px 0 0;font-size:22px;font-weight:900;">' + (logoHtml ? '' : '👨‍🍳 ') + d.store_name + ' — Command Center</h2>' +
+                '</div>' +
+              '</div>' +
+              '<div class="od-cc-actions">' +
+                '<a class="od-cc-btn od-cc-btn-hot" href="' + d.urls.add_dish + '">+ Add Dish</a>' +
+                '<a class="od-cc-btn" href="' + d.urls.qr + '">📱 Table QR</a>' +
+                '<a class="od-cc-btn" href="' + d.urls.orders + '">📦 Orders</a>' +
+                '<a class="od-cc-btn" target="_blank" href="' + d.urls.store + '">👀 Live Menu ↗</a>' +
+              '</div>' +
             '</div>' +
           '</div>' +
           '<div class="od-cc-kpis">' +
