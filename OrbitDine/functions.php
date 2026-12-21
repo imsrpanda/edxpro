@@ -87,11 +87,19 @@ add_action('wp_enqueue_scripts', function () {
             $author_id = (int) get_post_field('post_author', $p->get_id());
 
             $diet = get_post_meta($p->get_id(), '_orbitdine_diet', true) ?: 'veg';
+            $is_spicy = get_post_meta($p->get_id(), '_orbitdine_spicy', true) === '1';
+            $is_protein = get_post_meta($p->get_id(), '_orbitdine_protein', true) === '1';
             $tags = ['all'];
             if ($diet === 'veg') {
                 $tags[] = 'veg';
             } else {
                 $tags[] = 'non_veg';
+            }
+            if ($is_spicy) {
+                $tags[] = 'spicy';
+            }
+            if ($is_protein) {
+                $tags[] = 'protein';
             }
 
             $items[] = [
@@ -264,6 +272,8 @@ function orbitdine_vendor_save_dish($request) {
     }
     update_post_meta($product_id, 'main_ingredients', $ingredients);
     update_post_meta($product_id, '_orbitdine_diet', $diet);
+    update_post_meta($product_id, '_orbitdine_spicy', !empty($_POST['is_spicy']) ? '1' : '0');
+    update_post_meta($product_id, '_orbitdine_protein', !empty($_POST['is_protein']) ? '1' : '0');
 
     return [
         'success' => true,
@@ -941,6 +951,16 @@ add_action('dokan_load_custom_template', function ($query_vars) {
             </div>
           </div>
 
+          <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;">
+            <span class="od-dish-lbl" style="margin:0;">Dish Highlights:</span>
+            <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:#1e293b;">
+              <input type="checkbox" id="odDishSpicy" name="is_spicy" value="1" style="accent-color:#ff6b35;"> 🌶️ Spicy
+            </label>
+            <label style="display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;border:1px solid #cbd5e1;background:#fff;cursor:pointer;font-size:13px;font-weight:600;color:#1e293b;">
+              <input type="checkbox" id="odDishProtein" name="is_protein" value="1" style="accent-color:#2ec4b6;"> 💪 High Protein
+            </label>
+          </div>
+
           <div style="margin-top:14px;">
             <label class="od-dish-lbl" for="odDishDesc">Description *</label>
             <textarea class="od-dish-inp" id="odDishDesc" name="description" rows="3" placeholder="Short appetizing description of the dish..." required></textarea>
@@ -971,6 +991,8 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           $d_cats  = $d->get_category_ids();
           $d_cat   = !empty($d_cats) ? $d_cats[0] : 0;
           $d_diet  = get_post_meta($d_id, '_orbitdine_diet', true) ?: 'veg';
+          $d_spicy = get_post_meta($d_id, '_orbitdine_spicy', true) === '1' ? '1' : '0';
+          $d_prot  = get_post_meta($d_id, '_orbitdine_protein', true) === '1' ? '1' : '0';
           $d_reg   = $d->get_regular_price() ?: $d->get_price();
           $d_sale  = $d->get_sale_price();
         ?>
@@ -983,6 +1005,12 @@ add_action('dokan_load_custom_template', function ($query_vars) {
                   <?php echo $d_diet === 'veg' ? 'VEG' : 'NON-VEG'; ?>
                 </span>
               </div>
+              <?php if ($d_spicy === '1' || $d_prot === '1'): ?>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <?php if ($d_spicy === '1'): ?><span style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#fff7ed;color:#c2410c;">🌶️ Spicy</span><?php endif; ?>
+                  <?php if ($d_prot === '1'): ?><span style="font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#f0fdfa;color:#0f766e;">💪 High Protein</span><?php endif; ?>
+                </div>
+              <?php endif; ?>
               <div style="display:flex;align-items:center;gap:8px;">
                 <?php if ($d_sale !== '' && (float) $d_sale < (float) $d_reg): ?>
                   <span style="color:#0d9488;font-weight:700;">₹<?php echo esc_html($d_sale); ?></span>
@@ -1001,6 +1029,8 @@ add_action('dokan_load_custom_template', function ($query_vars) {
                   data-regular="<?php echo esc_attr($d_reg); ?>"
                   data-sale="<?php echo esc_attr($d_sale); ?>"
                   data-diet="<?php echo esc_attr($d_diet); ?>"
+                  data-spicy="<?php echo esc_attr($d_spicy); ?>"
+                  data-protein="<?php echo esc_attr($d_prot); ?>"
                   data-desc="<?php echo esc_attr($d->get_description()); ?>"
                   data-ing="<?php echo esc_attr($d_ing); ?>"
                   data-cat="<?php echo esc_attr($d_cat); ?>"
@@ -1231,6 +1261,8 @@ add_action('dokan_load_custom_template', function ($query_vars) {
           document.getElementById('odDishPrice').value = editBtn.dataset.regular;
           document.getElementById('odDishSalePrice').value = editBtn.dataset.sale || '';
           document.getElementById('odDishDiet').value = editBtn.dataset.diet || 'veg';
+          document.getElementById('odDishSpicy').checked = editBtn.dataset.spicy === '1';
+          document.getElementById('odDishProtein').checked = editBtn.dataset.protein === '1';
           document.getElementById('odDishDesc').value = editBtn.dataset.desc;
           setChipsFromString(editBtn.dataset.ing || '');
           document.getElementById('odDishCat').value = editBtn.dataset.cat;
@@ -1247,6 +1279,8 @@ add_action('dokan_load_custom_template', function ($query_vars) {
       cancelBtn.addEventListener('click', function () {
         form.reset();
         setChipsFromString('');
+        document.getElementById('odDishSpicy').checked = false;
+        document.getElementById('odDishProtein').checked = false;
         newCatInput.style.display = 'none';
         newCatInput.required = false;
         document.getElementById('odDishId').value = '0';
