@@ -392,13 +392,16 @@ body {
   width: 34px; height: 34px; border-radius: 50%; cursor: pointer; font-size: 1.1rem;
 }
 .od-drawer {
-  position: fixed; top: 0; right: -420px; width: 100%; max-width: 390px; height: 100vh;
+  position: fixed; top: 0; right: -420px; width: 100%; max-width: 390px;
+  height: 100vh; height: 100dvh; max-height: 100dvh;
   background: var(--surface); border-left: 1px solid var(--border);
-  z-index: 1000; padding: 24px; display: flex; flex-direction: column;
+  z-index: 1000; padding: 20px 20px calc(22px + env(safe-area-inset-bottom, 16px));
+  display: flex; flex-direction: column;
   transition: right 0.3s ease; box-shadow: -10px 0 40px rgba(0,0,0,0.5);
 }
 .od-drawer.open { right: 0; }
-.od-drawer-items { flex: 1; overflow-y: auto; margin: 16px 0; }
+.od-drawer-items { flex: 1 1 auto; min-height: 80px; overflow-y: auto; margin: 12px 0; }
+.od-drawer-footer { flex-shrink: 0; }
 .od-cart-item {
   background: var(--surface-2); border-radius: 12px; padding: 12px;
   margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 10px;

@@ -52,6 +52,12 @@ if ($vendor_user_id && function_exists('dokan_get_store_info')) {
 }
 
 $is_menu = ($view === 'demo' || $vendor_info !== null);
+$preset_mode = $vendor_user_id ? get_user_meta($vendor_user_id, '_orbitdine_service_mode', true) : '';
+if (!$preset_mode && $vendor_info && !empty($vendor_info['service_mode'])) {
+  $preset_mode = $vendor_info['service_mode'];
+}
+$preset_mode    = in_array($preset_mode, ['both', 'dine_in', 'pickup'], true) ? $preset_mode : 'both';
+$effective_mode = ($table_no !== '' || $preset_mode === 'dine_in') ? 'dine_in' : 'pickup';
 $allowed_tpls = ['cosmic', 'royal', 'emerald', 'bistro'];
 $theme_param  = isset($_GET['theme']) ? sanitize_key($_GET['theme']) : '';
 $saved_tpl    = $vendor_user_id ? get_user_meta($vendor_user_id, '_orbitdine_theme_template', true) : 'cosmic';
@@ -270,9 +276,14 @@ $body_extra   = $is_menu ? ['od-tpl-' . $customer_tpl] : [];
           <p>Hover or tap any square dish to morph it into a glowing sun/clock with its ingredients orbiting around it. Tap any ingredient to toggle it off, then add straight to cart.</p>
         </div>
       </div>
-      <div class="od-mode-switch" id="odModeSwitch">
-        <button class="od-mode-btn <?php echo $table_no ? 'active' : ''; ?>" data-mode="dine_in">Dine-In (Table)</button>
-        <button class="od-mode-btn <?php echo !$table_no ? 'active' : ''; ?>" data-mode="pickup">Self-Pickup</button>
+      <div class="od-table-badge" style="padding:8px 14px;font-size:0.84rem;">
+        <?php
+        if ($effective_mode === 'dine_in') {
+          echo $table_no ? '🍽️ Dine-In • Table #' . esc_html($table_no) : '🍽️ Dine-In Table Service';
+        } else {
+          echo '🛍️ Self-Pickup';
+        }
+        ?>
       </div>
     </section>
 
@@ -400,12 +411,16 @@ $body_extra   = $is_menu ? ['od-tpl-' . $customer_tpl] : [];
     <button class="od-close" id="odCloseCart">×</button>
   </div>
   <div class="od-drawer-items" id="odCartItems"></div>
-  <div class="od-cart-total-row" id="odCartTotal"></div>
-  <div>
-    <input class="od-input" id="odCustName" type="text" placeholder="Your Name" required>
-    <input class="od-input" id="odCustPhone" type="tel" placeholder="WhatsApp Number (e.g. 9876543210)" required>
-    <input class="od-input" id="odTableInput" type="text" placeholder="Table # (optional for pickup)" value="<?php echo esc_attr($table_no); ?>">
-    <button class="od-btn-primary" id="odPlaceOrderBtn" style="width:100%;">Place Order & Get Track Link</button>
+  <div class="od-drawer-footer">
+    <div class="od-cart-total-row" id="odCartTotal"></div>
+    <input class="od-input" id="odCustName" type="text" placeholder="Your Name *" required>
+    <input class="od-input" id="odCustPhone" type="tel" placeholder="WhatsApp Number * (e.g. 9876543210)" required>
+    <?php if ($effective_mode === 'dine_in' && $table_no === ''): ?>
+      <input class="od-input" id="odTableInput" type="text" placeholder="Table # *" value="">
+    <?php else: ?>
+      <input id="odTableInput" type="hidden" value="<?php echo esc_attr($table_no); ?>">
+    <?php endif; ?>
+    <button class="od-btn-primary" id="odPlaceOrderBtn" style="width:100%;">Place Order &amp; Get Track Link</button>
   </div>
 </aside>
 

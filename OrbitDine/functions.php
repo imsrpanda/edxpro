@@ -117,12 +117,22 @@ add_action('wp_enqueue_scripts', function () {
         }
     }
 
+    $preset_mode = $vendor_user_id ? get_user_meta($vendor_user_id, '_orbitdine_service_mode', true) : '';
+    if (!$preset_mode && $active_vendor && !empty($active_vendor['service_mode'])) {
+        $preset_mode = $active_vendor['service_mode'];
+    }
+    $preset_mode    = in_array($preset_mode, ['both', 'dine_in', 'pickup'], true) ? $preset_mode : 'both';
+    $table_no       = isset($_GET['table']) ? sanitize_text_field($_GET['table']) : '';
+    $effective_mode = ($table_no !== '' || $preset_mode === 'dine_in') ? 'dine_in' : 'pickup';
+
     wp_localize_script('orbitdine-app', 'OrbitDineData', [
         'restUrl'      => esc_url_raw(rest_url('dine/v1')),
         'siteUrl'      => esc_url_raw(home_url('/')),
         'currency'     => function_exists('get_woocommerce_currency_symbol') ? get_woocommerce_currency_symbol() : '₹',
         'products'     => $items,
         'activeVendor' => $active_vendor,
+        'serviceMode'  => $effective_mode,
+        'tableNo'      => $table_no,
         'isLoggedIn'   => is_user_logged_in(),
     ]);
 });
@@ -346,27 +356,45 @@ function orbitdine_vendor_template_handler($request) {
 
     if ($request->get_method() === 'POST') {
         $params = $request->get_json_params();
-        $tpl    = sanitize_key($params['template'] ?? 'cosmic');
-        if (!isset($templates[$tpl])) {
-            return new WP_Error('invalid_template', 'Invalid template selected.', ['status' => 400]);
+        if (isset($params['service_mode'])) {
+            $sm = sanitize_key($params['service_mode']);
+            if (in_array($sm, ['both', 'dine_in', 'pickup'], true)) {
+                update_user_meta($user_id, '_orbitdine_service_mode', $sm);
+                $vendors = get_option('orbitdine_vendors', []);
+                if (isset($vendors[$slug])) {
+                    $vendors[$slug]['service_mode'] = $sm;
+                    update_option('orbitdine_vendors', $vendors, false);
+                }
+            }
         }
-        update_user_meta($user_id, '_orbitdine_theme_template', $tpl);
+        if (isset($params['template'])) {
+            $tpl = sanitize_key($params['template']);
+            if (!isset($templates[$tpl])) {
+                return new WP_Error('invalid_template', 'Invalid template selected.', ['status' => 400]);
+            }
+            update_user_meta($user_id, '_orbitdine_theme_template', $tpl);
+        }
+        $current_tpl = get_user_meta($user_id, '_orbitdine_theme_template', true) ?: 'cosmic';
+        $current_sm  = get_user_meta($user_id, '_orbitdine_service_mode', true) ?: 'both';
         return [
-            'success'   => true,
-            'template'  => $tpl,
-            'store_url' => home_url('/?vendor=' . $slug),
-            'templates' => array_values($templates),
+            'success'      => true,
+            'template'     => $current_tpl,
+            'service_mode' => $current_sm,
+            'store_url'    => home_url('/?vendor=' . $slug),
+            'templates'    => array_values($templates),
         ];
     }
 
-    $current = get_user_meta($user_id, '_orbitdine_theme_template', true) ?: 'cosmic';
+    $current    = get_user_meta($user_id, '_orbitdine_theme_template', true) ?: 'cosmic';
+    $current_sm = get_user_meta($user_id, '_orbitdine_service_mode', true) ?: 'both';
     if (!isset($templates[$current])) $current = 'cosmic';
 
     return [
-        'success'   => true,
-        'template'  => $current,
-        'store_url' => home_url('/?vendor=' . $slug),
-        'templates' => array_values($templates),
+        'success'      => true,
+        'template'     => $current,
+        'service_mode' => $current_sm,
+        'store_url'    => home_url('/?vendor=' . $slug),
+        'templates'    => array_values($templates),
     ];
 }
 
@@ -666,6 +694,56 @@ function orbitdine_create_order($request) {
         ];
     }
 
+    // Running table bill: if ordering from a table with a phone number, append to open unpaid order until completed/cleared
+    if (($mode === 'dine_in' || $table !== '') && $phone !== '') {
+        $open_orders = wc_get_orders([
+            'billing_phone' => $phone,
+            'status'        => ['pending', 'processing', 'on-hold'],
+            'limit'         => 10,
+            'orderby'       => 'date',
+            'order'         => 'DESC',
+        ]);
+        foreach ($open_orders as $existing_order) {
+            $ex_mode  = $existing_order->get_meta('_service_mode');
+            $ex_table = (string) $existing_order->get_meta('_table_number');
+            if ($ex_mode === 'dine_in' && ($table === '' || $ex_table === '' || $ex_table === $table)) {
+                foreach ($items as $item) {
+                    $product = wc_get_product(intval($item['id']));
+                    if ($product) {
+                        $item_id = $existing_order->add_product($product, max(1, intval($item['qty'] ?? 1)));
+                        if (!empty($item['removed'])) {
+                            wc_add_order_item_meta(
+                                $item_id,
+                                'Removed Ingredients',
+                                implode(', ', array_map('sanitize_text_field', $item['removed']))
+                            );
+                        }
+                    }
+                }
+                if ($name && $name !== 'Guest') {
+                    $existing_order->set_billing_first_name($name);
+                }
+                $existing_order->calculate_totals();
+                $existing_order->add_order_note('Additional items added to table bill by ' . $name . ' (' . $phone . ')');
+                $existing_order->save();
+
+                $ex_token = $existing_order->get_meta('_tracking_token') ?: $token;
+                if (!$existing_order->get_meta('_tracking_token')) {
+                    $existing_order->update_meta_data('_tracking_token', $ex_token);
+                    $existing_order->save();
+                }
+
+                return [
+                    'token'        => $ex_token,
+                    'order_number' => $existing_order->get_order_number(),
+                    'track_url'    => home_url('/?track=' . $ex_token),
+                    'appended'     => true,
+                    'total'        => (float) $existing_order->get_total(),
+                ];
+            }
+        }
+    }
+
     $order = wc_create_order();
     foreach ($items as $item) {
         $product = wc_get_product(intval($item['id']));
@@ -694,6 +772,8 @@ function orbitdine_create_order($request) {
         'token'        => $token,
         'order_number' => $order->get_order_number(),
         'track_url'    => home_url('/?track=' . $token),
+        'appended'     => false,
+        'total'        => (float) $order->get_total(),
     ];
 }
 
@@ -715,6 +795,9 @@ function orbitdine_get_order_status($request) {
                 'mode'         => $order->get_meta('_service_mode'),
                 'table'        => $order->get_meta('_table_number'),
                 'status'       => $order->get_status(),
+                'total'        => (float) $order->get_total(),
+                'currency'     => function_exists('get_woocommerce_currency_symbol') ? get_woocommerce_currency_symbol() : '₹',
+                'item_count'   => (int) $order->get_item_count(),
                 'updated_at'   => $order->get_date_modified()->date('h:i A'),
             ];
         }
@@ -2253,11 +2336,36 @@ add_action('wp_footer', function () {
               '<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">' +
                 '<div>' +
                   '<h3 style="margin:0;color:#fff;font-size:17px;font-weight:800;">🎨 Customer Menu Storefront Templates</h3>' +
-                  '<p style="margin:4px 0 0;color:#94a3b8;font-size:12.5px;">Choose a premium look &amp; feel for your public customer ordering page.</p>' +
+                  '<p style="margin:4px 0 0;color:#94a3b8;font-size:12.5px;">Choose a premium look &amp; feel and preset your ordering mode.</p>' +
                 '</div>' +
-                '<a target="_blank" href="' + d.store_url + '" style="padding:7px 14px;border-radius:999px;background:rgba(46,196,182,0.16);border:1px solid rgba(46,196,182,0.4);color:#2ec4b6;font-size:12px;font-weight:700;text-decoration:none;">Open Live Store ↗</a>' +
+                '<div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">' +
+                  '<select id="odServiceModeSelect" style="padding:7px 12px;border-radius:999px;background:#161a28;border:1px solid rgba(255,159,28,0.4);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">' +
+                    '<option value="both"' + (d.service_mode === 'both' ? ' selected' : '') + '>🍽️/🛍️ Both (Table QR = Dine-In, Link = Pickup)</option>' +
+                    '<option value="dine_in"' + (d.service_mode === 'dine_in' ? ' selected' : '') + '>🍽️ Dine-In Table Service Only</option>' +
+                    '<option value="pickup"' + (d.service_mode === 'pickup' ? ' selected' : '') + '>🛍️ Self-Pickup Counter Only</option>' +
+                  '</select>' +
+                  '<a target="_blank" href="' + d.store_url + '" style="padding:7px 14px;border-radius:999px;background:rgba(46,196,182,0.16);border:1px solid rgba(46,196,182,0.4);color:#2ec4b6;font-size:12px;font-weight:700;text-decoration:none;">Open Live Store ↗</a>' +
+                '</div>' +
               '</div>' +
               '<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">' + cardsHtml + '</div>';
+
+            const smSelect = document.getElementById('odServiceModeSelect');
+            if (smSelect) {
+              smSelect.addEventListener('change', async function () {
+                try {
+                  const res = await fetch(restTemplateUrl, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': restNonce },
+                    credentials: 'same-origin',
+                    body: JSON.stringify({ service_mode: smSelect.value })
+                  });
+                  const json = await res.json();
+                  if (res.ok && json.success) {
+                    d.service_mode = json.service_mode;
+                  }
+                } catch (e) {}
+              });
+            }
 
             wrap.querySelectorAll('.od-tpl-apply').forEach(function (btn) {
               btn.addEventListener('click', async function () {

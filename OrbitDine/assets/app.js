@@ -178,10 +178,13 @@ document.addEventListener('DOMContentLoaded', () => {
         document.getElementById('odProgressRing').style.setProperty('--pct', st.pct);
         document.getElementById('odTrackEmoji').textContent = st.emoji;
         document.getElementById('odTrackLabel').textContent = st.label;
-        document.getElementById('odTrackMeta').textContent =
-          json.mode === 'dine_in' && json.table
-            ? `Dine-In • Table #${json.table}`
-            : 'Self-Pickup at Counter';
+        const baseMeta = json.mode === 'dine_in' && json.table
+          ? `Dine-In • Table #${json.table}`
+          : (json.mode === 'dine_in' ? 'Dine-In Service' : 'Self-Pickup at Counter');
+        const billMeta = (typeof json.total === 'number' && json.total > 0)
+          ? ` • ${json.item_count || 1} items • ${json.currency || currency}${json.total}`
+          : '';
+        document.getElementById('odTrackMeta').textContent = baseMeta + billMeta;
 
         if (json.phone) {
           const msg = encodeURIComponent(`Hi ${json.name || ''}, your order #${json.order_number} is ${st.label}! Track: ${window.location.href}`);
@@ -251,7 +254,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const products = (data.products && data.products.length > 0) ? data.products : demoProducts;
   let cart = [];
-  let activeMode = document.querySelector('.od-mode-btn.active')?.dataset.mode || 'pickup';
 
   function getIngredientIcon(name) {
     const t = (name || '').toLowerCase();
@@ -388,14 +390,6 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  document.querySelectorAll('.od-mode-btn').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.od-mode-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeMode = btn.dataset.mode;
-    });
-  });
-
   const drawer = document.getElementById('odCartDrawer');
   const backdrop = document.getElementById('odCartBackdrop');
   function openCart() {
@@ -452,14 +446,60 @@ document.addEventListener('DOMContentLoaded', () => {
   window._odRemoveCart = (idx) => { cart.splice(idx, 1); updateCartUI(); };
   updateCartUI();
 
+  const activeMode = data.serviceMode || 'pickup';
+
+  const nameInput = document.getElementById('odCustName');
+  const phoneInput = document.getElementById('odCustPhone');
+  try {
+    if (nameInput && !nameInput.value && localStorage.getItem('od_cust_name')) {
+      nameInput.value = localStorage.getItem('od_cust_name');
+    }
+    if (phoneInput && !phoneInput.value && localStorage.getItem('od_cust_phone')) {
+      phoneInput.value = localStorage.getItem('od_cust_phone');
+    }
+  } catch (e) {}
+
+  [nameInput, phoneInput, document.getElementById('odTableInput')].forEach((inp) => {
+    if (!inp) return;
+    inp.addEventListener('focus', () => {
+      setTimeout(() => {
+        const placeBtn = document.getElementById('odPlaceOrderBtn');
+        if (placeBtn) placeBtn.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 280);
+    });
+  });
+
   document.getElementById('odPlaceOrderBtn').addEventListener('click', async () => {
     if (cart.length === 0) return alert('Add at least one dish first!');
-    const name = document.getElementById('odCustName').value.trim() || 'Guest';
-    const phone = document.getElementById('odCustPhone').value.trim();
-    const table = document.getElementById('odTableInput').value.trim();
+    const name = nameInput ? nameInput.value.trim() : '';
+    const phone = phoneInput ? phoneInput.value.replace(/[^0-9]/g, '') : '';
+    const tableEl = document.getElementById('odTableInput');
+    const table = tableEl ? tableEl.value.trim() : (data.tableNo || '');
+
+    if (!name) {
+      alert('Please enter your name.');
+      if (nameInput) nameInput.focus();
+      return;
+    }
+    if (!phone || phone.length < 8) {
+      alert('Please enter a valid WhatsApp / phone number.');
+      if (phoneInput) phoneInput.focus();
+      return;
+    }
+    if (activeMode === 'dine_in' && !table) {
+      alert('Please enter your Table #.');
+      if (tableEl && tableEl.type !== 'hidden') tableEl.focus();
+      return;
+    }
+
+    try {
+      localStorage.setItem('od_cust_name', name);
+      localStorage.setItem('od_cust_phone', phone);
+    } catch (e) {}
+
     const btn = document.getElementById('odPlaceOrderBtn');
     btn.disabled = true;
-    btn.textContent = 'Generating Tracking Link...';
+    btn.textContent = 'Placing Order...';
     try {
       const res = await fetch(`${data.restUrl}/order`, {
         method: 'POST',
