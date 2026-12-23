@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { X, Copy, Check, Bot } from 'lucide-react';
 import { sounds } from '../utils/sound';
 
@@ -18,11 +18,12 @@ const sections = [
     ]
   },
   {
-    title: 'Memory, MCP & Sandboxes',
+    title: 'Memory, MCP, A2A & Sandboxes',
     items: [
       { cmd: 'Working -> Episodic -> Semantic Memory', desc: 'Separate current window, past episodes, and stable facts' },
       { cmd: 'Offload blobs > 4KB -> artifact_id', desc: 'Prevent massive logs/JSON from bloating the prompt window' },
       { cmd: 'MCP: Host <-> Client <-> Server (JSON-RPC 2.0)', desc: 'Standardize Tools, Resources & Prompts across apps' },
+      { cmd: 'A2A: /.well-known/agent.json (Agent Card)', desc: 'Cross-vendor agent discovery, tasks & streaming artifacts' },
       { cmd: 'docker run --network=none --read-only sandbox', desc: 'Isolate untrusted agent-generated code execution' }
     ]
   },
@@ -48,28 +49,75 @@ const sections = [
 
 export const CheatSheetModal: React.FC<CheatSheetModalProps> = ({ isOpen, onClose }) => {
   const [copiedCmd, setCopiedCmd] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        sounds.playClick();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  useEffect(() => {
+    return () => {
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+    };
+  }, []);
 
   if (!isOpen) return null;
 
-  const copy = (cmd: string) => {
-    navigator.clipboard.writeText(cmd);
-    sounds.playSuccess();
-    setCopiedCmd(cmd);
-    setTimeout(() => setCopiedCmd(null), 1500);
+  const copy = async (cmd: string) => {
+    try {
+      await navigator.clipboard.writeText(cmd);
+      sounds.playSuccess();
+      setCopiedCmd(cmd);
+      if (copyTimerRef.current !== null) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCmd(null);
+        copyTimerRef.current = null;
+      }, 1500);
+    } catch {
+      sounds.playError();
+    }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
-      <div className="w-full max-w-4xl max-h-[85vh] bg-[#090f16] border border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden">
-        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/70">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm"
+      onClick={() => {
+        sounds.playClick();
+        onClose();
+      }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="cheatsheet-modal-title"
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-4xl max-h-[85vh] bg-[#090f16] border border-slate-800 rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+      >
+        <div className="px-6 py-4 border-b border-slate-800 flex items-center justify-between bg-slate-950/70 shrink-0">
           <div className="flex items-center gap-2.5">
             <Bot className="w-5 h-5 text-emerald-400" />
             <div>
-              <h2 className="text-base font-bold text-white">Agents &amp; Swarms Production Cheat Sheet</h2>
+              <h2 id="cheatsheet-modal-title" className="text-base font-bold text-white">
+                Agents &amp; Swarms Production Cheat Sheet
+              </h2>
               <p className="text-xs text-slate-400">Click any pattern to copy directly to clipboard</p>
             </div>
           </div>
           <button
+            type="button"
+            aria-label="Close cheat sheet"
             onClick={() => {
               sounds.playClick();
               onClose();
@@ -93,6 +141,7 @@ export const CheatSheetModal: React.FC<CheatSheetModalProps> = ({ isOpen, onClos
                 {sec.items.map((item) => (
                   <button
                     key={item.cmd}
+                    type="button"
                     onClick={() => copy(item.cmd)}
                     className="w-full text-left group p-2.5 rounded-lg bg-slate-950/80 border border-slate-800/80 hover:border-emerald-500/40 transition"
                   >
