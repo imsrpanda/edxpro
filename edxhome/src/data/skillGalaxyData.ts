@@ -97,13 +97,13 @@ export const STACK_CLUSTERS: Record<StackId, StackCluster> = {
   qa: {
     id: 'qa',
     name: 'QA & Automation Stack',
-    tagline: 'Resilient Testing, E2E Automation & Web Observability',
+    tagline: 'Playwright E2E, Selenium WebDriver, Cucumber BDD & API Testing',
     color: '#f43f5e', // Rose
     glowColor: 'rgba(244, 63, 94, 0.45)',
-    status: 'COMING_SOON',
+    status: 'LIVE',
     position: [3, -9, 11],
-    subdomainIds: ['playwright', 'vitest', 'perf'],
-    description: 'End-to-end browser automation with Playwright, blazing fast unit testing with Vitest & TDD, plus Web Vitals and load performance profiling.'
+    subdomainIds: ['playwright', 'selenium', 'cucumber', 'apitest'],
+    description: 'End-to-end browser automation with Playwright and Selenium WebDriver, behavior-driven testing with Cucumber/Gherkin, and automated API & contract testing.'
   }
 };
 
@@ -623,29 +623,30 @@ export const SUBDOMAIN_NODES: SubdomainNode[] = [
     subdomain: 'agents',
     domain: 'agents.edxpro.in',
     url: 'https://agents.edxpro.in',
-    title: 'Autonomous Agents & Multi-Agent Swarms',
+    title: 'AI Agents & Multi-Agent Swarms',
     shortName: 'Agents & Swarms',
     stackId: 'ai',
-    status: 'COMING_SOON',
-    lessonsCount: 25,
-    estimatedHours: '30 hrs',
+    status: 'LIVE',
+    lessonsCount: 28,
+    estimatedHours: '32 hrs',
     difficulty: 'Masterclass',
-    summary: 'ReAct loops, LangGraph, tool execution sandboxes, persistent memory, and swarm consensus.',
-    description: 'Build autonomous agents that act in environments: ReAct thought-action-observation loops, stateful graphs with LangGraph, human-in-the-loop approvals, long-term episodic memory, and multi-agent coordination.',
-    tags: ['Agents', 'Swarms', 'ReAct', 'LangGraph', 'Tool Use', 'Consensus', 'Multi-Agent'],
+    summary: 'ReAct loops, memory & compaction, MCP & A2A protocols, multi-agent orchestration, swarms, trajectory evals & security.',
+    description: 'Master AI agents from beginner to production: ReAct Thought-Action-Observation loops, ACI tool contracts, tiered memory & context compaction, MCP & A2A protocols, sandboxed code execution, multi-agent orchestration graphs, git-worktree swarms, pass^k trajectory evals, OpenTelemetry tracing, and Lethal Trifecta security.',
+    tags: ['Agents', 'Swarms', 'ReAct', 'MCP', 'A2A', 'Multi-Agent', 'LangGraph', 'Evals', 'Security'],
     prerequisites: ['llm', 'rag'],
     position: [-8.0, 4.0, -6.5],
     iconName: 'Bot',
     featuredModules: [
-      { title: 'ReAct Agent Loops & Tool Execution Sandboxes', description: 'Thought, Action, Observation, loop safety, and timeout gates.', lessonCount: 5 },
-      { title: 'Stateful Agent Graphs with LangGraph', description: 'Nodes, edges, conditional transitions, and cycle management.', lessonCount: 5 },
-      { title: 'Memory Architecture: Short-Term, Working & Episodic', description: 'Vector stores as memory, conversation buffer trimming, and summaries.', lessonCount: 5 },
-      { title: 'Multi-Agent Swarms & Hierarchical Delegation', description: 'Supervisor patterns, worker agents, and shared blackboard state.', lessonCount: 5 },
-      { title: 'Human-in-the-Loop, Governance & Safety Guardrails', description: 'Approval gates, input/output guardrails, and audit logging.', lessonCount: 5 }
+      { title: 'Agent Foundations & Core Loops', description: 'Workflows vs agents, ReAct loops, ACI tool contracts, loop budgets & typed state.', lessonCount: 5 },
+      { title: 'Memory, Planning & Reflection', description: 'Working/episodic/semantic memory, compaction, Plan-and-Solve, reflection & HITL gates.', lessonCount: 5 },
+      { title: 'Protocols, MCP & Sandboxed Execution', description: 'MCP Hosts/Clients/Servers, Streamable HTTP auth, isolated sandboxes & A2A Agent Cards.', lessonCount: 4 },
+      { title: 'Multi-Agent Orchestration Patterns', description: 'Supervisor routing, handoffs vs sub-agents, fan-out/fan-in & durable stateful graphs.', lessonCount: 5 },
+      { title: 'Agent Swarms & Emergent Coordination', description: 'Shared boards, git worktree isolation, debate/verifiers, failure modes & wave scheduling.', lessonCount: 5 },
+      { title: 'Production Evals, Observability & Security', description: 'Trajectory evals (pass^k), OTel span trees, Lethal Trifecta defense & idempotent queues.', lessonCount: 4 }
     ]
   },
 
-  // ==================== QA & AUTOMATION STACK (COMING SOON) ====================
+  // ==================== QA & AUTOMATION STACK ====================
   {
     id: 'playwright',
     subdomain: 'playwright',
@@ -654,7 +655,7 @@ export const SUBDOMAIN_NODES: SubdomainNode[] = [
     title: 'Playwright End-to-End Automation',
     shortName: 'Playwright',
     stackId: 'qa',
-    status: 'COMING_SOON',
+    status: 'LIVE',
     lessonsCount: 24,
     estimatedHours: '25 hrs',
     difficulty: 'Intermediate',
@@ -673,55 +674,81 @@ export const SUBDOMAIN_NODES: SubdomainNode[] = [
     ]
   },
   {
-    id: 'vitest',
-    subdomain: 'vitest',
-    domain: 'vitest.edxpro.in',
-    url: 'https://vitest.edxpro.in',
-    title: 'Unit Testing & TDD Mastery',
-    shortName: 'Vitest & TDD',
+    id: 'selenium',
+    subdomain: 'selenium',
+    domain: 'selenium.edxpro.in',
+    url: 'https://selenium.edxpro.in',
+    title: 'Selenium WebDriver & Grid Automation',
+    shortName: 'Selenium',
+    stackId: 'qa',
+    status: 'COMING_SOON',
+    lessonsCount: 22,
+    estimatedHours: '24 hrs',
+    difficulty: 'Intermediate',
+    summary: 'W3C WebDriver protocol, explicit waits, Page Factory, TestNG/JUnit & Selenium Grid.',
+    description: 'Enterprise cross-browser UI automation with Selenium 4: W3C WebDriver architecture, CSS/XPath strategies, explicit/fluent waits, Page Object Model, TestNG/JUnit parallel suites, and distributed Selenium Grid in Docker.',
+    tags: ['Selenium', 'WebDriver', 'Selenium Grid', 'TestNG', 'JUnit', 'Page Object Model', 'Cross-Browser'],
+    prerequisites: ['java'],
+    position: [6.5, -7.5, 10.0],
+    iconName: 'TestTube2',
+    featuredModules: [
+      { title: 'Selenium 4 & W3C WebDriver Internals', description: 'Driver binaries, Selenium Manager, browser capabilities & session lifecycle.', lessonCount: 4 },
+      { title: 'Locator Strategies, Explicit Waits & Actions API', description: 'Robust CSS/XPath, WebDriverWait, frames, alerts & shadow DOM.', lessonCount: 5 },
+      { title: 'Page Object Model (POM) & Data-Driven Frameworks', description: 'Clean page layers, Excel/JSON data providers & reusable base classes.', lessonCount: 5 },
+      { title: 'TestNG / JUnit Execution & Allure Reporting', description: 'Groups, listeners, retry analyzers, screenshots & HTML reports.', lessonCount: 4 },
+      { title: 'Selenium Grid 4, Docker & CI/CD Integration', description: 'Hub/node scaling, headless runs & GitHub Actions/Jenkins pipelines.', lessonCount: 4 }
+    ]
+  },
+  {
+    id: 'cucumber',
+    subdomain: 'cucumber',
+    domain: 'cucumber.edxpro.in',
+    url: 'https://cucumber.edxpro.in',
+    title: 'Cucumber BDD & Gherkin Automation',
+    shortName: 'Cucumber BDD',
+    stackId: 'qa',
+    status: 'COMING_SOON',
+    lessonsCount: 18,
+    estimatedHours: '18 hrs',
+    difficulty: 'Foundation',
+    summary: 'Behavior-Driven Development, expressive Gherkin specs, step definitions, hooks & living docs.',
+    description: 'Bridge product, QA, and engineering with Behavior-Driven Development (BDD): writing crisp Given-When-Then feature files, reusable step definitions, Scenario Outlines, tags/hooks, and integrating Cucumber with Playwright or Selenium.',
+    tags: ['Cucumber', 'BDD', 'Gherkin', 'Feature Files', 'Step Definitions', 'Living Docs', 'QA'],
+    prerequisites: ['playwright', 'selenium'],
+    position: [1.5, -12.0, 15.0],
+    iconName: 'FileCode2',
+    featuredModules: [
+      { title: 'BDD Fundamentals & Three Amigos Collaboration', description: 'Shared discovery workshops, example mapping & avoiding brittle scripts.', lessonCount: 4 },
+      { title: 'Gherkin Syntax: Feature, Scenario Outline & Data Tables', description: 'Declarative Given-When-Then specs, Background & parameterized examples.', lessonCount: 4 },
+      { title: 'Step Definitions, Parameter Types & Hooks', description: 'Regex/Cucumber expressions, Before/After hooks & dependency injection.', lessonCount: 4 },
+      { title: 'Integrating Cucumber With Playwright & Selenium', description: 'Clean glue code, PicoContainer/Spring DI & parallel scenario runs.', lessonCount: 3 },
+      { title: 'Tags, Filtering & Living Documentation Reports', description: 'Smoke/regression tag suites, Serenity/Allure reports & CI gates.', lessonCount: 3 }
+    ]
+  },
+  {
+    id: 'apitest',
+    subdomain: 'apitest',
+    domain: 'apitest.edxpro.in',
+    url: 'https://apitest.edxpro.in',
+    title: 'API Automation & Contract Testing',
+    shortName: 'API Testing',
     stackId: 'qa',
     status: 'COMING_SOON',
     lessonsCount: 20,
     estimatedHours: '20 hrs',
-    difficulty: 'Foundation',
-    summary: 'Instant HMR testing, mock functions/timers, snapshots, and Test-Driven Development.',
-    description: 'Write blazing fast tests with Vitest: Watch mode HMR execution, vi.fn() / vi.spyOn(), fake timers, snapshot testing, code coverage thresholds (c8/v8), and disciplined Red-Green-Refactor workflows.',
-    tags: ['Vitest', 'Unit Testing', 'TDD', 'Mocks', 'Spies', 'Code Coverage', 'Vite'],
-    prerequisites: ['js', 'ts'],
-    position: [8.5, -8.0, 9.0],
-    iconName: 'TestTube2',
+    difficulty: 'Intermediate',
+    summary: 'Postman/Newman, REST Assured, schema validation, auth flows & consumer contract tests.',
+    description: 'Automate backend quality beyond the UI: REST/GraphQL assertions with REST Assured and Playwright APIRequestContext, Postman collections with Newman in CI, JSON Schema validation, OAuth2 token flows, and Pact contract testing.',
+    tags: ['API Testing', 'REST Assured', 'Postman', 'Newman', 'JSON Schema', 'Contract Testing', 'Pact'],
+    prerequisites: ['api'],
+    position: [8.5, -11.5, 13.5],
+    iconName: 'Network',
     featuredModules: [
-      { title: 'Vitest Runtime & ESM Integration', description: 'Zero-config Vite alignment, test runner mechanics, and describe/it structure.', lessonCount: 4 },
-      { title: 'Test-Driven Development (TDD) Workflows', description: 'Red-Green-Refactor cycles, baby steps, and boundary value testing.', lessonCount: 4 },
-      { title: 'Mocking Mastery: vi.fn, vi.spyOn & vi.mock', description: 'Module mocking, dependency inversion in tests, and return values.', lessonCount: 4 },
-      { title: 'Fake Timers, Async Testing & Concurrent Suites', description: 'Advancing timers, clock mocking, and parallel suite execution.', lessonCount: 4 },
-      { title: 'Code Coverage Analysis & Mutation Testing', description: 'V8 coverage reports, branch coverage, and Stryker mutation testing.', lessonCount: 4 }
-    ]
-  },
-  {
-    id: 'perf',
-    subdomain: 'perf',
-    domain: 'perf.edxpro.in',
-    url: 'https://perf.edxpro.in',
-    title: 'Web Performance & Load Testing',
-    shortName: 'Web Perf',
-    stackId: 'qa',
-    status: 'COMING_SOON',
-    lessonsCount: 22,
-    estimatedHours: '22 hrs',
-    difficulty: 'Advanced',
-    summary: 'Core Web Vitals (INP, LCP, CLS), Chrome DevTools Performance panel, and k6 load testing.',
-    description: 'Diagnose and accelerate web apps: Interaction to Next Paint (INP), Largest Contentful Paint (LCP), Cumulative Layout Shift (CLS), Long Tasks vs Scheduler.yield(), and k6 distributed load testing.',
-    tags: ['Web Performance', 'Core Web Vitals', 'INP', 'LCP', 'CLS', 'k6', 'DevTools', 'Profiling'],
-    prerequisites: ['html', 'js'],
-    position: [4.0, -12.5, 14.5],
-    iconName: 'Gauge',
-    featuredModules: [
-      { title: 'Core Web Vitals Metric Diagnostics (INP, LCP, CLS)', description: 'Understanding real-user monitoring (RUM) and lab measurements.', lessonCount: 5 },
-      { title: 'Chrome DevTools Performance Panel Deep Dive', description: 'Flame graphs, long tasks, layout shifts, and script execution costs.', lessonCount: 5 },
-      { title: 'Yielding to Main Thread & scheduler.yield()', description: 'Chunking heavy operations, requestIdleCallback, and task prioritization.', lessonCount: 4 },
-      { title: 'Asset Optimization, Critical CSS & Font Loading', description: 'Font-display optional, preloading, brotli, and image pipelines.', lessonCount: 4 },
-      { title: 'Distributed Load & Stress Testing with k6', description: 'Writing k6 test scripts, virtual users, latency percentiles, and thresholds.', lessonCount: 4 }
+      { title: 'HTTP Test Strategy & API Test Pyramid', description: 'CRUD assertions, status codes, headers, pagination & negative cases.', lessonCount: 4 },
+      { title: 'Postman, Environments & Newman CI Runs', description: 'Pre-request scripts, dynamic variables, test assertions & CLI automation.', lessonCount: 4 },
+      { title: 'REST Assured & Code-First API Suites', description: 'Fluent assertions, POJO serialization, filters & reusable request specs.', lessonCount: 4 },
+      { title: 'JSON Schema Validation & Auth Flow Automation', description: 'Strict response contracts, JWT/OAuth2 refresh & RBAC matrix tests.', lessonCount: 4 },
+      { title: 'Contract Testing (Pact) & Mock Servers', description: 'Consumer-driven contracts, WireMock stubs & CI verification gates.', lessonCount: 4 }
     ]
   }
 ];
@@ -768,11 +795,11 @@ export const PREREQUISITE_LINKS: PrerequisiteLink[] = [
   { id: 'link-llm-agents', source: 'llm', target: 'agents', label: 'Autonomous Tool Use', type: 'prerequisite' },
 
   // QA Path
-  { id: 'link-js-vitest', source: 'js', target: 'vitest', label: 'Unit Assertions', type: 'prerequisite' },
-  { id: 'link-ts-vitest', source: 'ts', target: 'vitest', label: 'Type Mocking', type: 'recommended' },
   { id: 'link-js-playwright', source: 'js', target: 'playwright', label: 'Browser Automation', type: 'prerequisite' },
-  { id: 'link-playwright-perf', source: 'playwright', target: 'perf', label: 'Automated Audits', type: 'recommended' },
-  { id: 'link-html-perf', source: 'html', target: 'perf', label: 'DOM Optimization', type: 'prerequisite' }
+  { id: 'link-java-selenium', source: 'java', target: 'selenium', label: 'WebDriver Automation', type: 'prerequisite' },
+  { id: 'link-playwright-cucumber', source: 'playwright', target: 'cucumber', label: 'BDD Specs & Steps', type: 'recommended' },
+  { id: 'link-selenium-cucumber', source: 'selenium', target: 'cucumber', label: 'BDD Enterprise Suites', type: 'recommended' },
+  { id: 'link-api-apitest', source: 'api', target: 'apitest', label: 'Contract & API QA', type: 'prerequisite' }
 ];
 
 // Helper query functions
