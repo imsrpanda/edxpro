@@ -103,6 +103,28 @@ export const TelemetryBar: React.FC<TelemetryBarProps> = ({
             <span className="hidden sm:inline">Reset View</span>
           </button>
         </div>
+
+        {/* Policy & Info Links */}
+        <nav
+          aria-label="Site policies and contact"
+          className="pointer-events-auto flex items-center gap-2.5 px-3 py-1.5 rounded-2xl bg-slate-950/85 border border-white/10 backdrop-blur-xl shadow-2xl text-[11px] text-slate-400"
+        >
+          <a href="/about/" className="hover:text-emerald-400 transition-colors">
+            About
+          </a>
+          <span className="text-slate-700" aria-hidden="true">·</span>
+          <a href="/privacy-policy/" className="hover:text-emerald-400 transition-colors">
+            Privacy Policy
+          </a>
+          <span className="text-slate-700" aria-hidden="true">·</span>
+          <a href="/terms/" className="hover:text-emerald-400 transition-colors">
+            Terms
+          </a>
+          <span className="text-slate-700" aria-hidden="true">·</span>
+          <a href="/contact/" className="hover:text-emerald-400 transition-colors">
+            Contact
+          </a>
+        </nav>
       </div>
     </div>
   );

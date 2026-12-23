@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Contact | edxpro.in</title>
+  <meta name="description" content="Contact edxpro.in for questions, feedback, content corrections, or collaboration inquiries." />
+  <link rel="canonical" href="https://edxpro.in/contact/" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #090f16;
+      --surface: #0f172a;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --emerald: #34d399;
+      --cyan: #38bdf8;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.75;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--cyan); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(9, 15, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1040px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--cyan); }
+    .nav-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.875rem; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .shell { max-width: 780px; margin: 48px auto 64px; padding: 0 20px; }
+    .pill {
+      display: inline-block; padding: 4px 12px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.14); color: var(--cyan);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+    }
+    h1 { font-size: clamp(1.9rem, 4vw, 2.5rem); color: #fff; margin: 14px 0 8px; line-height: 1.2; letter-spacing: -0.025em; }
+    h2 { color: #fff; margin-top: 2rem; font-size: 1.25rem; border-left: 3px solid var(--cyan); padding-left: 12px; }
+    p, li { color: var(--text); font-size: 1rem; }
+    .card {
+      margin: 24px 0; padding: 24px; border-radius: 14px;
+      background: var(--surface); border: 1px solid var(--border);
+    }
+    .email-link {
+      display: inline-block; margin-top: 8px; padding: 10px 18px; border-radius: 10px;
+      background: rgba(52, 211, 153, 0.14); color: var(--emerald);
+      border: 1px solid rgba(52, 211, 153, 0.4); font-weight: 700; font-size: 1.02rem;
+    }
+    .email-link:hover { background: rgba(52, 211, 153, 0.22); text-decoration: none; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+    footer a { color: var(--muted); margin: 0 6px; }
+    footer a:hover { color: var(--emerald); }
+  </style>
+</head>
+<body>
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Blog</a>
+        <a href="/about/">About</a>
+        <a href="/contact/">Contact</a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="shell">
+    <span class="pill">Get in Touch</span>
+    <h1>Contact edxpro.in</h1>
+    <p>
+      We welcome questions, technical corrections, topic suggestions, accessibility feedback, and partnership inquiries.
+    </p>
+
+    <div class="card">
+      <div style="font-size:0.82rem;color:#94a3b8;text-transform:uppercase;letter-spacing:0.05em;font-weight:700">Email</div>
+      <a class="email-link" href="mailto:contact@edxpro.in">contact@edxpro.in</a>
+      <p style="margin-top:14px;margin-bottom:0;color:#94a3b8;font-size:0.92rem">
+        We aim to respond to inquiries within 2–3 business days.
+      </p>
+    </div>
+
+    <h2>What You Can Reach Out About</h2>
+    <ul>
+      <li>Reporting typos, broken links, or outdated code examples in our guides or blog posts.</li>
+      <li>Suggesting new interactive engineering tracks or deep-dive topics.</li>
+      <li>Privacy requests or questions related to our <a href="/privacy-policy/">Privacy Policy</a> or <a href="/terms/">Terms of Use</a>.</li>
+      <li>Sponsorship, educational licensing, or collaboration opportunities.</li>
+    </ul>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">Blog</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a>
+    </p>
+  </footer>
+</body>
+</html>

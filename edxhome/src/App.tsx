@@ -98,7 +98,7 @@ export function App() {
         </main>
 
         {/* Bottom Telemetry Bar (Aligned within the Neural Network viewport) */}
-        {viewMode === '3d' && (
+        {viewMode === '3d' ? (
           <TelemetryBar
             autoRotate={autoRotate}
             selectedStack={selectedStack}
@@ -109,6 +109,24 @@ export function App() {
               setSelectedNode(null);
             }}
           />
+        ) : (
+          <footer className="absolute bottom-0 left-0 right-0 z-20 px-4 py-2 bg-slate-950/90 border-t border-white/10 backdrop-blur-xl flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-400">
+            <a href="/about/" className="hover:text-emerald-400 transition-colors">
+              About
+            </a>
+            <span className="text-slate-700" aria-hidden="true">·</span>
+            <a href="/privacy-policy/" className="hover:text-emerald-400 transition-colors">
+              Privacy Policy
+            </a>
+            <span className="text-slate-700" aria-hidden="true">·</span>
+            <a href="/terms/" className="hover:text-emerald-400 transition-colors">
+              Terms
+            </a>
+            <span className="text-slate-700" aria-hidden="true">·</span>
+            <a href="/contact/" className="hover:text-emerald-400 transition-colors">
+              Contact
+            </a>
+          </footer>
         )}
       </div>
 
