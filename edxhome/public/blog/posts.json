@@ -1,0 +1,50 @@
+[
+  {
+    "slug": "bounded-react-loops-production-agents",
+    "categorySlug": "agents",
+    "title": "Bounded ReAct Loops & Tool Contracts for Production AI Agents",
+    "category": "Agents",
+    "date": "2026-12-23",
+    "readTime": "7 min read",
+    "excerpt": "Design reliable AI agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let LLMs self-correct.",
+    "subdomainUrl": "https://agents.edxpro.in",
+    "tags": [
+      "agents",
+      "react",
+      "mcp",
+      "swarms"
+    ]
+  },
+  {
+    "slug": "playwright-web-first-assertions",
+    "categorySlug": "playwright",
+    "title": "Eliminating Flaky E2E Tests With Playwright Web-First Assertions",
+    "category": "Playwright",
+    "date": "2026-12-23",
+    "readTime": "5 min read",
+    "excerpt": "Stop using hardcoded sleeps and instant isVisible() checks. Learn how Playwright's auto-retrying web-first assertions and role locators make CI suites rock solid.",
+    "subdomainUrl": "https://playwright.edxpro.in",
+    "tags": [
+      "playwright",
+      "qa",
+      "e2e",
+      "testing"
+    ]
+  },
+  {
+    "slug": "react-useeffect-pitfalls",
+    "categorySlug": "react",
+    "title": "React useEffect Pitfalls & How to Eliminate Unnecessary Effects",
+    "category": "React",
+    "date": "2026-12-23",
+    "readTime": "6 min read",
+    "excerpt": "Learn why derived state, event handlers, and data-fetching races cause subtle React bugs — and how to replace unnecessary useEffect calls with clean patterns.",
+    "subdomainUrl": "https://react.edxpro.in",
+    "tags": [
+      "react",
+      "hooks",
+      "state",
+      "performance"
+    ]
+  }
+]

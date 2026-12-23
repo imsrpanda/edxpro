@@ -12,6 +12,7 @@ import {
   Command,
   ExternalLink,
   FileText,
+  BookOpen,
 } from 'lucide-react';
 
 interface NavbarHUDProps {
@@ -110,6 +111,16 @@ export const NavbarHUD: React.FC<NavbarHUDProps> = ({
 
         {/* Right: Resume Builder + Search + View Mode Toggle */}
         <div className="pointer-events-auto flex items-center gap-2">
+          {/* Engineering Blog Link (/blog/) */}
+          <a
+            href="/blog/"
+            className="flex items-center gap-1.5 px-3 py-2 rounded-2xl bg-slate-950/80 border border-cyan-500/35 hover:border-cyan-400/70 text-cyan-300 hover:text-white font-bold text-xs backdrop-blur-xl shadow-2xl transition-all cursor-pointer group"
+            title="Read the edxpro.in Engineering Blog"
+          >
+            <BookOpen className="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform" />
+            <span className="hidden sm:inline">Blog</span>
+          </a>
+
           {/* Create Resume Button (Points to resume.edxpro.in) */}
           <a
             href="https://resume.edxpro.in"

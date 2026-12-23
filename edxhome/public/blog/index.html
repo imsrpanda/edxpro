@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>edxpro.in Engineering Blog — Frontend, Backend, DevOps, AI &amp; QA</title>
+  <meta name="description" content="In-depth tutorials, architecture guides, and production patterns across React, Angular, Vue, Node.js, Python, Java, DevOps, AI Agents, RAG, Playwright, Selenium, and API Testing." />
+  <link rel="canonical" href="https://edxpro.in/blog/" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="edxpro.in Engineering Blog" />
+  <meta property="og:description" content="Practical engineering guides across Frontend, Backend, DevOps, AI &amp; Agents, and QA Automation." />
+  <meta property="og:url" content="https://edxpro.in/blog/" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="container">
+    <section class="hero">
+      <span class="pill">3 Articles Published</span>
+      <h1>Engineering Blog</h1>
+      <p>Zero-fluff guides, architecture deep dives, and production lessons across Frontend, Backend, DevOps, AI Agents, and QA Automation.</p>
+    </section>
+
+    <section class="controls" aria-label="Filter articles">
+      <input id="blog-search" class="search" type="search" placeholder="Search articles, tags, or topics..." />
+      <button class="filter-btn active" type="button" data-filter="all">All</button>
+      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="react">React</button>
+    </section>
+
+    <section id="blog-grid" class="grid" aria-label="Article list">
+      
+      <a class="card" data-category="agents" data-search="bounded react loops &amp; tool contracts for production ai agents design reliable ai agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let llms self-correct. agents agents react mcp swarms" href="/blog/agents/bounded-react-loops-production-agents/">
+        <div>
+          <span class="pill">Agents</span>
+          <h2>Bounded ReAct Loops &amp; Tool Contracts for Production AI Agents</h2>
+          <p>Design reliable AI agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let LLMs self-correct.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="playwright" data-search="eliminating flaky e2e tests with playwright web-first assertions stop using hardcoded sleeps and instant isvisible() checks. learn how playwright&#39;s auto-retrying web-first assertions and role locators make ci suites rock solid. playwright playwright qa e2e testing" href="/blog/playwright/playwright-web-first-assertions/">
+        <div>
+          <span class="pill">Playwright</span>
+          <h2>Eliminating Flaky E2E Tests With Playwright Web-First Assertions</h2>
+          <p>Stop using hardcoded sleeps and instant isVisible() checks. Learn how Playwright&#39;s auto-retrying web-first assertions and role locators make CI suites rock solid.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 5 min read</div>
+      </a>
+      <a class="card" data-category="react" data-search="react useeffect pitfalls &amp; how to eliminate unnecessary effects learn why derived state, event handlers, and data-fetching races cause subtle react bugs — and how to replace unnecessary useeffect calls with clean patterns. react react hooks state performance" href="/blog/react/react-useeffect-pitfalls/">
+        <div>
+          <span class="pill">React</span>
+          <h2>React useEffect Pitfalls &amp; How to Eliminate Unnecessary Effects</h2>
+          <p>Learn why derived state, event handlers, and data-fetching races cause subtle React bugs — and how to replace unnecessary useEffect calls with clean patterns.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 6 min read</div>
+      </a>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p><a href="/">Explore 3D Skill Atlas</a> &middot; <a href="/blog/">All Articles</a> &middot; <a href="/blog/sitemap.xml">Blog Sitemap</a></p>
+  </footer>
+  <script>
+    (function () {
+      const searchInput = document.getElementById('blog-search');
+      const buttons = Array.from(document.querySelectorAll('.filter-btn'));
+      const cards = Array.from(document.querySelectorAll('#blog-grid .card'));
+      let activeCat = 'all';
+
+      function applyFilter() {
+        const q = (searchInput.value || '').trim().toLowerCase();
+        cards.forEach((card) => {
+          const catOk = activeCat === 'all' || card.dataset.category === activeCat;
+          const qOk = !q || (card.dataset.search || '').includes(q);
+          card.style.display = catOk && qOk ? 'flex' : 'none';
+        });
+      }
+
+      searchInput.addEventListener('input', applyFilter);
+      buttons.forEach((btn) => {
+        btn.addEventListener('click', () => {
+          buttons.forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          activeCat = btn.dataset.filter || 'all';
+          applyFilter();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
