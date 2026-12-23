@@ -1,10 +1,97 @@
 [
   {
+    "slug": "api-bola-idor-contract-testing",
+    "categorySlug": "apitest",
+    "title": "API Security & Contract Testing: Stopping BOLA/IDOR and Schema Drift",
+    "category": "API Testing",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Go beyond status == 200 checks. Catch BOLA/IDOR authorization leaks, breaking JSON Schema drift, and webhook replay attacks automatically in CI.",
+    "subdomainUrl": "https://apitest.edxpro.in",
+    "tags": [
+      "api-testing",
+      "security",
+      "json-schema",
+      "pact"
+    ]
+  },
+  {
+    "slug": "declarative-gherkin-bdd-patterns",
+    "categorySlug": "cucumber",
+    "title": "Declarative Gherkin & Clean BDD Architecture With Cucumber",
+    "category": "Cucumber",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Stop writing brittle click-script Gherkin. Learn declarative BDD with Rule blocks, Example Mapping, DI state sharing, and hybrid API+UI Cucumber steps.",
+    "subdomainUrl": "https://cucumber.edxpro.in",
+    "tags": [
+      "cucumber",
+      "bdd",
+      "gherkin",
+      "qa-automation"
+    ]
+  },
+  {
+    "slug": "docker-multi-stage-builds-production",
+    "categorySlug": "docker",
+    "title": "Docker Multi-Stage Builds: Shrinking Production Images & Hardening Security",
+    "category": "Docker",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Cut Node.js, Go, and Python container images by up to 80% with Docker multi-stage builds, layer caching optimization, non-root users, and minimal runtime bases.",
+    "subdomainUrl": "https://docker.edxpro.in",
+    "tags": [
+      "docker",
+      "containers",
+      "devops",
+      "security"
+    ]
+  },
+  {
+    "slug": "selenium-stale-element-and-waits",
+    "categorySlug": "selenium",
+    "title": "Fixing StaleElementReferenceException & Flaky Waits in Selenium 4",
+    "category": "Selenium",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Eliminate StaleElementReferenceException and Thread.sleep flakiness in Selenium 4 with explicit WebDriverWait, FluentWait, and clean By-locator Page Objects.",
+    "subdomainUrl": "https://selenium.edxpro.in",
+    "tags": [
+      "selenium",
+      "webdriver",
+      "waits",
+      "qa-automation"
+    ]
+  },
+  {
+    "slug": "hybrid-search-rag-bm25-reranking",
+    "categorySlug": "rag",
+    "title": "Hybrid Search for RAG: Combining BM25, Dense Vectors & Rerankers",
+    "category": "RAG",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Fix missed error codes and weak retrieval in RAG apps by combining BM25 keyword search, dense vector embeddings, Reciprocal Rank Fusion, and cross-encoder reranking.",
+    "subdomainUrl": "https://rag.edxpro.in",
+    "tags": [
+      "rag",
+      "vector-db",
+      "bm25",
+      "reranking",
+      "ai"
+    ]
+  },
+  {
     "slug": "bounded-react-loops-production-agents",
     "categorySlug": "agents",
     "title": "Bounded ReAct Loops & Tool Contracts for Production AI Agents",
     "category": "Agents",
     "date": "2026-12-23",
+    "draft": false,
     "readTime": "7 min read",
     "excerpt": "Design reliable AI agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let LLMs self-correct.",
     "subdomainUrl": "https://agents.edxpro.in",
@@ -21,7 +108,8 @@
     "title": "Eliminating Flaky E2E Tests With Playwright Web-First Assertions",
     "category": "Playwright",
     "date": "2026-12-23",
-    "readTime": "5 min read",
+    "draft": false,
+    "readTime": "6 min read",
     "excerpt": "Stop using hardcoded sleeps and instant isVisible() checks. Learn how Playwright's auto-retrying web-first assertions and role locators make CI suites rock solid.",
     "subdomainUrl": "https://playwright.edxpro.in",
     "tags": [
@@ -37,7 +125,8 @@
     "title": "React useEffect Pitfalls & How to Eliminate Unnecessary Effects",
     "category": "React",
     "date": "2026-12-23",
-    "readTime": "6 min read",
+    "draft": false,
+    "readTime": "7 min read",
     "excerpt": "Learn why derived state, event handlers, and data-fetching races cause subtle React bugs — and how to replace unnecessary useEffect calls with clean patterns.",
     "subdomainUrl": "https://react.edxpro.in",
     "tags": [

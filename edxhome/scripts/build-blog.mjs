@@ -387,8 +387,9 @@ ${urls.join('\n')}
 }
 
 function buildBlog() {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Kolkata' });
   const files = walkMarkdownFiles(CONTENT_DIR);
-  const posts = files.map((filePath) => {
+  const allPosts = files.map((filePath) => {
     const raw = fs.readFileSync(filePath, 'utf8');
     const { data, content } = matter(raw);
     const rel = path.relative(CONTENT_DIR, filePath);
@@ -401,7 +402,8 @@ function buildBlog() {
       categorySlug,
       title: data.title || slug,
       category: data.category || categorySlug,
-      date: data.date || '2026-12-23',
+      date: String(data.date || today),
+      draft: Boolean(data.draft),
       readTime: data.readTime || '5 min read',
       excerpt: data.excerpt || '',
       subdomainUrl: typeof data.subdomainUrl === 'string' ? data.subdomainUrl : '',
@@ -410,7 +412,15 @@ function buildBlog() {
     };
   });
 
+  const draftPosts = allPosts.filter((p) => p.draft);
+  const scheduledPosts = allPosts.filter((p) => !p.draft && p.date > today);
+  const posts = allPosts.filter((p) => !p.draft && p.date <= today);
+
   posts.sort((a, b) => (b.date > a.date ? 1 : b.date < a.date ? -1 : a.title.localeCompare(b.title)));
+
+  console.log(
+    `[build-blog] IST date=${today} | published=${posts.length} | draft=${draftPosts.length} | scheduled=${scheduledPosts.length}`
+  );
 
   fs.rmSync(OUTPUT_DIR, { recursive: true, force: true });
   fs.mkdirSync(OUTPUT_DIR, { recursive: true });

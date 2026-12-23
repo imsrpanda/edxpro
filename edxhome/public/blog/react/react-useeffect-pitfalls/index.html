@@ -160,39 +160,129 @@
         <div class="meta">
           <time datetime="2026-12-23">2026-12-23</time>
           <span>&middot;</span>
-          <span>6 min read</span>
+          <span>7 min read</span>
         </div>
       </header>
       <div class="prose">
-        <h2>Why Most <code>useEffect</code> Bugs Happen</h2>
-<p><code>useEffect</code> is designed to <strong>synchronize a React component with an external system</strong> (network sockets, browser timers, third-party DOM widgets). When teams use it to compute derived state or respond to user clicks, components trigger extra render passes, stale closures, and race conditions.</p>
-<h3>1. Compute Derived State During Render</h3>
-<p>Instead of mirroring <code>items</code> into a separate <code>filteredItems</code> state inside <code>useEffect</code>, compute it directly:</p>
-<pre><code class="language-tsx">// Bad: extra render cycle + stale state risk
-useEffect(() =&gt; {
-  setFiltered(items.filter((i) =&gt; i.active));
-}, [items]);
+        <h2>The Core Mental Model: Effects Are for Synchronization, Not Logic</h2>
+<p>Most React bugs involving <code>useEffect</code> start with a single misunderstanding. Developers coming from imperative UI frameworks or older class lifecycles often treat <code>useEffect</code> as a generic &quot;run this code when something changes&quot; hook. In reality, React designed <code>useEffect</code> for one specific job: <strong>synchronizing a component with an external system</strong> that React does not control, such as a WebSocket connection, a browser <code>ResizeObserver</code>, a third-party charting library, a DOM focus API, or an HTTP request.</p>
+<p>When you use <code>useEffect</code> to transform props into state, filter arrays, or coordinate user-triggered form submissions, you fight React&#39;s rendering pipeline instead of working with it. During a normal render, React calls your component function, computes the next JSX tree, commits changes to the DOM, and lets the browser paint the screen. Only <em>after</em> the browser paints does React run your effect. If that effect calls <code>setState</code>, React immediately discards its assumption that the UI was finished, schedules a second render pass, recalculates the virtual DOM, and commits again. At best, you waste CPU cycles and cause subtle layout flickers. At worst, you introduce stale data frames where the user briefly sees an outdated value before the effect catches up, or you create an infinite render loop when a dependency changes reference on every pass.</p>
+<p>A helpful rule of thumb is to trace the origin of the change. If the value can be calculated purely from existing props and state, compute it during render. If the work happens because the user clicked a button, typed in an input, or submitted a form, put that logic directly inside the event handler. Reserve <code>useEffect</code> strictly for logic that must stay active <em>because the component is currently displayed on screen</em>, regardless of which user interaction caused it to appear.</p>
+<h2>A Realistic Production Scenario: The Stale Search Table</h2>
+<p>Consider a real-world SaaS dashboard that displays a searchable, filterable table of customer invoices. Initially, the team stored the raw <code>invoices</code> array from an API response in state, stored <code>searchQuery</code> and <code>statusFilter</code> in state, and then wrote two separate effects. The first effect watched <code>invoices</code>, <code>searchQuery</code>, and <code>statusFilter</code> and called <code>setFilteredInvoices(...)</code>. The second effect watched <code>filteredInvoices</code> and called <code>setTotalRevenue(...)</code>. Meanwhile, a third effect fetched invoices whenever <code>accountId</code> changed—without an <code>AbortController</code>.</p>
+<p>In production, three separate bugs surfaced within a week. First, whenever a user switched quickly from Account A to Account B on a slow mobile connection, the request for Account A occasionally resolved <em>after</em> Account B, overwriting the table with the wrong customer&#39;s invoices. Second, every keystroke in the search bar triggered <strong>three consecutive renders</strong>: one for the updated <code>searchQuery</code>, one after the filter effect ran <code>setFilteredInvoices</code>, and one after the revenue effect ran <code>setTotalRevenue</code>. On accounts with thousands of rows, typing felt sluggish and unresponsive. Third, when the team later added a &quot;Reset Filters&quot; button, an extra effect reset <code>selectedRows</code> asynchronously, allowing a user to click &quot;Bulk Export&quot; on a stale selection from the previous filter state.</p>
+<p>None of these bugs were caused by React being slow. Every single one came from treating effects as a reactive spreadsheet rather than computing values directly during render and synchronizing network requests properly.</p>
+<h2>Before and After: Refactoring Derived State and Async Fetches</h2>
+<p>The refactored version below removes both derived-state effects completely and adds proper cancellation to the genuine external synchronization—the network request.</p>
+<pre><code class="language-tsx">// Before: cascaded effects, extra renders, and race conditions
+function InvoiceTable({ accountId }: { accountId: string }) {
+  const [invoices, setInvoices] = useState&lt;Invoice[]&gt;([]);
+  const [filtered, setFiltered] = useState&lt;Invoice[]&gt;([]);
+  const [totalRevenue, setTotalRevenue] = useState(0);
+  const [query, setQuery] = useState(&#39;&#39;);
 
-// Good: compute directly (or wrap in useMemo for expensive lists)
-const filtered = items.filter((i) =&gt; i.active);
+  useEffect(() =&gt; {
+    fetch(`/api/invoices?account=${accountId}`)
+      .then((res) =&gt; res.json())
+      .then((data) =&gt; setInvoices(data));
+  }, [accountId]);
+
+  useEffect(() =&gt; {
+    const q = query.trim().toLowerCase();
+    setFiltered(invoices.filter((inv) =&gt; inv.customer.toLowerCase().includes(q)));
+  }, [invoices, query]);
+
+  useEffect(() =&gt; {
+    setTotalRevenue(filtered.reduce((sum, inv) =&gt; sum + inv.amount, 0));
+  }, [filtered]);
+
+  return &lt;div&gt;Total: {totalRevenue}&lt;/div&gt;;
+}
+
+// After: pure render derivation + AbortController cleanup
+function InvoiceTable({ accountId }: { accountId: string }) {
+  const [invoices, setInvoices] = useState&lt;Invoice[]&gt;([]);
+  const [query, setQuery] = useState(&#39;&#39;);
+
+  useEffect(() =&gt; {
+    const controller = new AbortController();
+    fetch(`/api/invoices?account=${accountId}`, { signal: controller.signal })
+      .then((res) =&gt; res.json())
+      .then((data) =&gt; setInvoices(data))
+      .catch((err) =&gt; {
+        if (err.name !== &#39;AbortError&#39;) {
+          console.error(&#39;Failed to load invoices&#39;, err);
+        }
+      });
+    return () =&gt; controller.abort();
+  }, [accountId]);
+
+  const filtered = useMemo(() =&gt; {
+    const q = query.trim().toLowerCase();
+    return invoices.filter((inv) =&gt; inv.customer.toLowerCase().includes(q));
+  }, [invoices, query]);
+
+  const totalRevenue = filtered.reduce((sum, inv) =&gt; sum + inv.amount, 0);
+
+  return &lt;div&gt;Total: {totalRevenue}&lt;/div&gt;;
+}
 </code></pre>
-<h3>2. Handle User Events in Event Handlers</h3>
-<p>When a user submits a form or clicks a button, run the side effect inside the handler — not via a boolean flag watched by <code>useEffect</code>.</p>
-<h3>3. Always Clean Up Subscriptions &amp; Abort Requests</h3>
-<p>Whenever you fetch inside <code>useEffect</code>, use an <code>AbortController</code> so fast tab switches never overwrite fresh state with an older response.</p>
-<pre><code class="language-tsx">useEffect(() =&gt; {
-  const controller = new AbortController();
-  fetch(\`/api/users/\${userId}\`, { signal: controller.signal })
-    .then((r) =&gt; r.json())
-    .then(setUser)
-    .catch((err) =&gt; {
-      if (err.name !== &#39;AbortError&#39;) setError(err);
-    });
-  return () =&gt; controller.abort();
-}, [userId]);
-</code></pre>
-<h2>Key Takeaway</h2>
-<p>Before writing <code>useEffect</code>, ask: <em>Is there an external system I need to stay in sync with?</em> If not, calculate it during render or run it inside an event handler.</p>
+<p>Why is the refactored version dramatically easier to reason about? First, <code>filtered</code> and <code>totalRevenue</code> can never go out of sync with <code>invoices</code> or <code>query</code> because they are computed from the exact same render snapshot. Second, React executes only <strong>one</strong> render per keystroke instead of three chained passes. Notice also that <code>totalRevenue</code> is not even wrapped in <code>useMemo</code>—summing an already-filtered array is cheap, and over-memoizing trivial math adds overhead without measurable benefit. Finally, returning <code>() =&gt; controller.abort()</code> from the fetch effect guarantees that if <code>accountId</code> changes before the previous HTTP call completes, the outdated request is cancelled and cannot overwrite newer data.</p>
+<h2>Common Pitfalls and How to Debug Them</h2>
+<p><strong>1. Ignoring React Strict Mode double-invocation.</strong> In development, React intentionally mounts, unmounts, and remounts components to expose missing cleanup functions. If your effect runs twice and breaks—for example, by opening two WebSocket connections or submitting a payment twice—the bug is not Strict Mode; it is a missing cleanup or an action that belonged in an event handler.</p>
+<p><strong>2. Disabling the <code>react-hooks/exhaustive-deps</code> lint rule.</strong> Suppressing this warning almost always hides a stale closure. If listing a dependency causes an infinite loop, the real fix is to move the object or function inside the effect, stabilize it with <code>useCallback</code>, or derive the value during render instead of updating state inside the effect.</p>
+<p><strong>3. Resetting component state on prop changes with an effect.</strong> If you want a form or detail drawer to reset completely when <code>userId</code> changes, pass <code>key={userId}</code> to the component from its parent. React will cleanly unmount the old instance and initialize fresh state in a single pass with zero flicker.</p>
+<p><strong>4. Debugging unnecessary renders with React DevTools Profiler.</strong> Turn on &quot;Record why each component rendered while profiling.&quot; Whenever you see a component commit twice in a row after a single click or keystroke, inspect the second commit—if it reports &quot;Hooks changed&quot; with no user input, an effect calling <code>setState</code> is usually the culprit.</p>
+<h2>Comparison: Antipattern vs. Recommended Approach</h2>
+<table>
+<thead>
+<tr>
+<th>Use Case</th>
+<th>Antipattern (<code>useEffect</code>)</th>
+<th>Recommended Approach</th>
+<th>Why It Is Better</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Filtering or sorting a list</td>
+<td>Mirror result in state via <code>useEffect</code></td>
+<td>Compute inline during render (or <code>useMemo</code> if expensive)</td>
+<td>Eliminates double renders and stale frames</td>
+</tr>
+<tr>
+<td>Submitting a form or deleting a row</td>
+<td>Set a <code>shouldSubmit</code> boolean read by <code>useEffect</code></td>
+<td>Execute the API call directly in <code>onSubmit</code> / <code>onClick</code></td>
+<td>Clearer control flow; immune to Strict Mode double runs</td>
+</tr>
+<tr>
+<td>Resetting state when an ID prop changes</td>
+<td>Call <code>setForm(initial)</code> inside <code>useEffect([id])</code></td>
+<td>Pass <code>key={id}</code> on the component instance</td>
+<td>Resets cleanly in one render without flashing old values</td>
+</tr>
+<tr>
+<td>Fetching data on prop change</td>
+<td>Bare <code>fetch()</code> with no cleanup function</td>
+<td><code>AbortController</code> cleanup or a query library (TanStack Query)</td>
+<td>Prevents race conditions and out-of-order responses</td>
+</tr>
+<tr>
+<td>Subscribing to browser events</td>
+<td>Add listener without returning cleanup</td>
+<td>Return <code>removeEventListener</code> in the effect cleanup</td>
+<td>Prevents memory leaks and duplicate callbacks</td>
+</tr>
+</tbody></table>
+<h2>Want to Practice Hooks Hands-On?</h2>
+<p>If you want to explore interactive hook visualizers, render-cycle diagrams, and production React patterns, continue inside the <strong><a href="https://react.edxpro.in">React Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Does removing <code>useEffect</code> mean I should wrap every calculation in <code>useMemo</code>?</strong>
+No. <code>useMemo</code> has its own comparison and memory cost. Only reach for <code>useMemo</code> when profiling shows a calculation is genuinely slow—such as filtering thousands of complex records on every keystroke—or when you must preserve referential equality for a memoized child component.</p>
+<p><strong>Should I still use <code>useEffect</code> for data fetching in modern React apps?</strong>
+For simple standalone widgets or internal tools, a properly cleaned-up <code>useEffect</code> with <code>AbortController</code> works fine. For production apps with caching, retries, pagination, and background refetching, prefer a dedicated library like TanStack Query or framework-level loaders so you do not have to reimplement race-condition handling and cache invalidation by hand.</p>
+<p><strong>When is <code>useEffect</code> actually the right tool?</strong>
+Use it whenever your component must stay synchronized with something outside React while mounted: managing timers, attaching global <code>window</code> listeners, syncing document titles, integrating non-React DOM libraries, or maintaining live WebSocket streams.</p>
 
       </div>
       <div style="margin-top:28px">
@@ -211,21 +301,29 @@ const filtered = items.filter((i) =&gt; i.active);
       <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
       <div class="grid">
         
-          <a class="card" href="/blog/agents/bounded-react-loops-production-agents/">
+          <a class="card" href="/blog/apitest/api-bola-idor-contract-testing/">
             <div>
-              <span class="pill">Agents</span>
-              <h2>Bounded ReAct Loops &amp; Tool Contracts for Production AI Agents</h2>
-              <p>Design reliable AI agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let LLMs self-correct.</p>
+              <span class="pill">API Testing</span>
+              <h2>API Security &amp; Contract Testing: Stopping BOLA/IDOR and Schema Drift</h2>
+              <p>Go beyond status == 200 checks. Catch BOLA/IDOR authorization leaks, breaking JSON Schema drift, and webhook replay attacks automatically in CI.</p>
             </div>
-            <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 7 min read</div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
           </a>
-          <a class="card" href="/blog/playwright/playwright-web-first-assertions/">
+          <a class="card" href="/blog/cucumber/declarative-gherkin-bdd-patterns/">
             <div>
-              <span class="pill">Playwright</span>
-              <h2>Eliminating Flaky E2E Tests With Playwright Web-First Assertions</h2>
-              <p>Stop using hardcoded sleeps and instant isVisible() checks. Learn how Playwright&#39;s auto-retrying web-first assertions and role locators make CI suites rock solid.</p>
+              <span class="pill">Cucumber</span>
+              <h2>Declarative Gherkin &amp; Clean BDD Architecture With Cucumber</h2>
+              <p>Stop writing brittle click-script Gherkin. Learn declarative BDD with Rule blocks, Example Mapping, DI state sharing, and hybrid API+UI Cucumber steps.</p>
             </div>
-            <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 5 min read</div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/docker/docker-multi-stage-builds-production/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Multi-Stage Builds: Shrinking Production Images &amp; Hardening Security</h2>
+              <p>Cut Node.js, Go, and Python container images by up to 80% with Docker multi-stage builds, layer caching optimization, non-root users, and minimal runtime bases.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
           </a>
       </div>
     </section>

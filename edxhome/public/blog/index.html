@@ -145,7 +145,7 @@
   </nav>
   <main class="container">
     <section class="hero">
-      <span class="pill">3 Articles Published</span>
+      <span class="pill">8 Articles Published</span>
       <h1>Engineering Blog</h1>
       <p>Zero-fluff guides, architecture deep dives, and production lessons across Frontend, Backend, DevOps, AI Agents, and QA Automation.</p>
     </section>
@@ -153,11 +153,51 @@
     <section class="controls" aria-label="Filter articles">
       <input id="blog-search" class="search" type="search" placeholder="Search articles, tags, or topics..." />
       <button class="filter-btn active" type="button" data-filter="all">All</button>
-      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="react">React</button>
+      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button>
     </section>
 
     <section id="blog-grid" class="grid" aria-label="Article list">
       
+      <a class="card" data-category="apitest" data-search="api security &amp; contract testing: stopping bola/idor and schema drift go beyond status == 200 checks. catch bola/idor authorization leaks, breaking json schema drift, and webhook replay attacks automatically in ci. api testing api-testing security json-schema pact" href="/blog/apitest/api-bola-idor-contract-testing/">
+        <div>
+          <span class="pill">API Testing</span>
+          <h2>API Security &amp; Contract Testing: Stopping BOLA/IDOR and Schema Drift</h2>
+          <p>Go beyond status == 200 checks. Catch BOLA/IDOR authorization leaks, breaking JSON Schema drift, and webhook replay attacks automatically in CI.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="cucumber" data-search="declarative gherkin &amp; clean bdd architecture with cucumber stop writing brittle click-script gherkin. learn declarative bdd with rule blocks, example mapping, di state sharing, and hybrid api+ui cucumber steps. cucumber cucumber bdd gherkin qa-automation" href="/blog/cucumber/declarative-gherkin-bdd-patterns/">
+        <div>
+          <span class="pill">Cucumber</span>
+          <h2>Declarative Gherkin &amp; Clean BDD Architecture With Cucumber</h2>
+          <p>Stop writing brittle click-script Gherkin. Learn declarative BDD with Rule blocks, Example Mapping, DI state sharing, and hybrid API+UI Cucumber steps.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="docker" data-search="docker multi-stage builds: shrinking production images &amp; hardening security cut node.js, go, and python container images by up to 80% with docker multi-stage builds, layer caching optimization, non-root users, and minimal runtime bases. docker docker containers devops security" href="/blog/docker/docker-multi-stage-builds-production/">
+        <div>
+          <span class="pill">Docker</span>
+          <h2>Docker Multi-Stage Builds: Shrinking Production Images &amp; Hardening Security</h2>
+          <p>Cut Node.js, Go, and Python container images by up to 80% with Docker multi-stage builds, layer caching optimization, non-root users, and minimal runtime bases.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="selenium" data-search="fixing staleelementreferenceexception &amp; flaky waits in selenium 4 eliminate staleelementreferenceexception and thread.sleep flakiness in selenium 4 with explicit webdriverwait, fluentwait, and clean by-locator page objects. selenium selenium webdriver waits qa-automation" href="/blog/selenium/selenium-stale-element-and-waits/">
+        <div>
+          <span class="pill">Selenium</span>
+          <h2>Fixing StaleElementReferenceException &amp; Flaky Waits in Selenium 4</h2>
+          <p>Eliminate StaleElementReferenceException and Thread.sleep flakiness in Selenium 4 with explicit WebDriverWait, FluentWait, and clean By-locator Page Objects.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="rag" data-search="hybrid search for rag: combining bm25, dense vectors &amp; rerankers fix missed error codes and weak retrieval in rag apps by combining bm25 keyword search, dense vector embeddings, reciprocal rank fusion, and cross-encoder reranking. rag rag vector-db bm25 reranking ai" href="/blog/rag/hybrid-search-rag-bm25-reranking/">
+        <div>
+          <span class="pill">RAG</span>
+          <h2>Hybrid Search for RAG: Combining BM25, Dense Vectors &amp; Rerankers</h2>
+          <p>Fix missed error codes and weak retrieval in RAG apps by combining BM25 keyword search, dense vector embeddings, Reciprocal Rank Fusion, and cross-encoder reranking.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
       <a class="card" data-category="agents" data-search="bounded react loops &amp; tool contracts for production ai agents design reliable ai agents with strict max_steps budgets, duplicate tool-call circuit breakers, and actionable error hints that let llms self-correct. agents agents react mcp swarms" href="/blog/agents/bounded-react-loops-production-agents/">
         <div>
           <span class="pill">Agents</span>
@@ -172,7 +212,7 @@
           <h2>Eliminating Flaky E2E Tests With Playwright Web-First Assertions</h2>
           <p>Stop using hardcoded sleeps and instant isVisible() checks. Learn how Playwright&#39;s auto-retrying web-first assertions and role locators make CI suites rock solid.</p>
         </div>
-        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 5 min read</div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 6 min read</div>
       </a>
       <a class="card" data-category="react" data-search="react useeffect pitfalls &amp; how to eliminate unnecessary effects learn why derived state, event handlers, and data-fetching races cause subtle react bugs — and how to replace unnecessary useeffect calls with clean patterns. react react hooks state performance" href="/blog/react/react-useeffect-pitfalls/">
         <div>
@@ -180,7 +220,7 @@
           <h2>React useEffect Pitfalls &amp; How to Eliminate Unnecessary Effects</h2>
           <p>Learn why derived state, event handlers, and data-fetching races cause subtle React bugs — and how to replace unnecessary useEffect calls with clean patterns.</p>
         </div>
-        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 6 min read</div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-23 &middot; 7 min read</div>
       </a>
     </section>
   </main>
