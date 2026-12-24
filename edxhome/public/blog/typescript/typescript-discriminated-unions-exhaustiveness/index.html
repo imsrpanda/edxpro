@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TypeScript Discriminated Unions &amp; Exhaustiveness Checking | edxpro.in Blog</title>
+  <meta name="description" content="Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing." />
+  <meta name="keywords" content="typescript, type-safety, unions, frontend" />
+  <link rel="canonical" href="https://edxpro.in/blog/typescript/typescript-discriminated-unions-exhaustiveness/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="TypeScript Discriminated Unions &amp; Exhaustiveness Checking" />
+  <meta property="og:description" content="Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing." />
+  <meta property="og:url" content="https://edxpro.in/blog/typescript/typescript-discriminated-unions-exhaustiveness/" />
+  <meta property="article:published_time" content="2026-12-24" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="TypeScript Discriminated Unions &amp; Exhaustiveness Checking" />
+  <meta name="twitter:description" content="Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"TypeScript Discriminated Unions & Exhaustiveness Checking","description":"Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing.","datePublished":"2026-12-24","dateModified":"2026-12-24","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/typescript/typescript-discriminated-unions-exhaustiveness/","keywords":"typescript, type-safety, unions, frontend"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / TypeScript
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">TypeScript</span>
+        <h1>TypeScript Discriminated Unions &amp; Exhaustiveness Checking</h1>
+        <div class="meta">
+          <time datetime="2026-12-24">2026-12-24</time>
+          <span>&middot;</span>
+          <span>7 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Make Impossible States Unrepresentable</h2>
+<p>One of the highest-leverage improvements you can make in any TypeScript codebase has nothing to do with complex generics or type-level gymnastics. It comes from modeling application states so that <strong>invalid combinations cannot even compile</strong>.</p>
+<p>Most JavaScript developers start modeling async state with a single &quot;bag of optional booleans&quot;: <code>isLoading</code>, <code>isError</code>, <code>errorMessage</code>, and <code>data</code>. On day one, that object looks harmless. Six months later, your codebase has to defensively guess what happens when <code>isLoading: true</code> and <code>isError: true</code> are both set, or when <code>isError: false</code> yet <code>data</code> is <code>undefined</code>. With four independent flags, there are sixteen possible boolean combinations—even though your screen only has four valid states.</p>
+<p><strong>Discriminated unions</strong> (also called tagged unions) replace those loose bags of flags with a union of distinct object shapes that share one literal tag field—commonly <code>status</code>, <code>kind</code>, or <code>type</code>. Once you check that literal tag inside an <code>if</code> or <code>switch</code> statement, TypeScript automatically <strong>narrows</strong> the type inside each branch, exposing only the exact properties guaranteed to exist in that state. Pairing that <code>switch</code> with a <strong><code>never</code> exhaustiveness check</strong> turns future feature additions into compiler-guided checklists.</p>
+<h2>A Realistic Production Scenario: The Silent New Payment State</h2>
+<p>Consider a checkout application that displays payment status badges and action buttons. Initially, the team modeled payments with an interface containing <code>status: string</code>, <code>error?: string</code>, and <code>receiptUrl?: string</code>. Every component scattered defensive optional chaining like <code>payment.receiptUrl ?? &#39;#&#39;</code> and <code>if (payment.error)</code> across the frontend.</p>
+<p>When the backend later added a new payment status called <code>&#39;requires_action&#39;</code> (for 3D Secure card verification), the frontend compiled with zero errors and shipped cleanly to production. Inside the checkout component, the <code>if/else</code> chain fell straight through to the default branch—rendering a confusing green &quot;Processing complete&quot; message for customers whose banks were actually waiting for an OTP confirmation.</p>
+<p>Refactoring <code>PaymentState</code> into a strict discriminated union with a <code>switch</code> statement and an <code>assertNever</code> helper permanently prevented that class of outage. The next time the backend added <code>&#39;partially_refunded&#39;</code>, TypeScript immediately refused to compile across every component that forgot to handle the new status.</p>
+<h2>Before and After: Loose Optional Flags vs. Exhaustive Discriminated Union</h2>
+<p>Notice how the compiler enforces exact field availability and forces every new union member to be handled explicitly.</p>
+<pre><code class="language-ts">// Before: impossible states compile silently and require defensive checks
+interface PaymentStateLegacy {
+  status: string;
+  isLoading: boolean;
+  isError: boolean;
+  receiptUrl?: string;
+  errorMessage?: string;
+}
+
+function renderStatusLegacy(p: PaymentStateLegacy): string {
+  if (p.isLoading) return &#39;Processing payment...&#39;;
+  if (p.isError) return p.errorMessage ?? &#39;Unknown error&#39;;
+  return `Receipt: ${p.receiptUrl ?? &#39;pending&#39;}`; // Silent bug on new statuses!
+}
+
+// After: discriminated union + compile-time never exhaustiveness guard
+type PaymentState =
+  | { status: &#39;idle&#39; }
+  | { status: &#39;loading&#39; }
+  | { status: &#39;succeeded&#39;; receiptUrl: string }
+  | { status: &#39;requires_action&#39;; challengeUrl: string }
+  | { status: &#39;failed&#39;; reason: string };
+
+function assertNever(value: never): never {
+  throw new Error(`Unhandled discriminated union member: ${JSON.stringify(value)}`);
+}
+
+function renderStatus(state: PaymentState): string {
+  switch (state.status) {
+    case &#39;idle&#39;:
+      return &#39;Ready to pay&#39;;
+    case &#39;loading&#39;:
+      return &#39;Processing payment...&#39;;
+    case &#39;succeeded&#39;:
+      return `Receipt: ${state.receiptUrl}`; // Guaranteed string!
+    case &#39;requires_action&#39;:
+      return `Verify card: ${state.challengeUrl}`; // Guaranteed string!
+    case &#39;failed&#39;:
+      return `Failed: ${state.reason}`; // Guaranteed string!
+    default:
+      return assertNever(state); // Compile error if a new status is added!
+  }
+}
+</code></pre>
+<p>Inside the <code>&#39;succeeded&#39;</code> branch, <code>state.receiptUrl</code> is a non-optional <code>string</code>, while <code>state.reason</code> does not even exist—preventing accidental reads of stale error messages. And if any developer later adds <code>| { status: &#39;refunded&#39;; amount: number }</code> to <code>PaymentState</code>, the <code>default</code> branch fails type checking immediately because <code>state</code> is no longer assignable to <code>never</code>.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Using <code>as</code> type assertions to silence narrowing errors.</strong> Writing <code>(state as any).receiptUrl</code> defeats the entire purpose of discriminated unions. If TypeScript refuses to narrow a property, verify that your discriminant field uses exact literal types (<code>&#39;succeeded&#39;</code>, not <code>string</code>) and that <code>strictNullChecks</code> is enabled in <code>tsconfig.json</code>.</p>
+<p><strong>2. Forgetting to check <code>default</code> without an explicit return type.</strong> If you rely on <code>assertNever</code> inside a function without adding a <code>default:</code> branch, forgetting a <code>case</code> only triggers a compiler error when the function has an explicit return type (because the implicit return becomes <code>string | undefined</code>). Always include <code>default: return assertNever(state);</code> so the safety net works even for <code>void</code> functions.</p>
+<p><strong>3. Spreading unrelated optional props into one giant branch.</strong> Resist the urge to add <code>meta?: Record&lt;string, unknown&gt;</code> everywhere. Keep each union variant laser-focused on the exact fields valid for that lifecycle step.</p>
+<p><strong>4. Assuming TypeScript validates runtime JSON from APIs.</strong> TypeScript types vanish completely at runtime. When receiving external API responses, pair your discriminated union with a runtime schema validator like <strong>Zod</strong> (<code>z.discriminatedUnion(&#39;status&#39;, [...])</code>) at your network boundary so malformed backend payloads fail loudly before entering UI state.</p>
+<h2>Comparison: Bag of Optional Flags vs. Discriminated Unions</h2>
+<table>
+<thead>
+<tr>
+<th>Aspect</th>
+<th>Bag of Optional Booleans</th>
+<th>Discriminated Union + <code>never</code></th>
+<th>Engineering Benefit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Impossible states</td>
+<td><code>isLoading: true</code> + <code>isError: true</code> compiles</td>
+<td>Unrepresentable at compile time</td>
+<td>Eliminates contradictory UI bugs</td>
+</tr>
+<tr>
+<td>Field safety</td>
+<td>Heavy optional chaining (<code>data?.id</code>)</td>
+<td>Exact non-null fields inside each branch</td>
+<td>Cleaner, safer rendering code</td>
+</tr>
+<tr>
+<td>Adding a new state</td>
+<td>Silent fall-through in <code>if/else</code></td>
+<td>Compile error via <code>assertNever</code></td>
+<td>Guided refactoring across the whole repo</td>
+</tr>
+<tr>
+<td>Code readability</td>
+<td>Guess which flags take precedence</td>
+<td>Self-documenting finite state machine</td>
+<td>Instant clarity during PR reviews</td>
+</tr>
+<tr>
+<td>Runtime validation</td>
+<td>Ad-hoc manual checks</td>
+<td>Pairs cleanly with <code>z.discriminatedUnion</code></td>
+<td>End-to-end API + UI type safety</td>
+</tr>
+</tbody></table>
+<h2>Pairing Discriminated Unions With API Boundaries</h2>
+<p>One subtle gap trips up even experienced TypeScript teams: discriminated unions protect you <em>inside</em> your application, yet external JSON arriving from <code>fetch()</code> or a message queue still crosses the boundary as untyped <code>unknown</code> data. If a backend endpoint accidentally omits <code>receiptUrl</code> on a <code>&#39;succeeded&#39;</code> payload, TypeScript cannot catch that mismatch at runtime because type annotations are erased during compilation.</p>
+<p>The practical fix is to define the discriminated union once using a runtime validator such as Zod (<code>z.discriminatedUnion(&#39;status&#39;, [...])</code>) or Valibot, parse incoming responses at the network edge, and infer the TypeScript type directly from that schema with <code>z.infer&lt;typeof PaymentStateSchema&gt;</code>. That single source of truth eliminates drift between validation code and compile-time types—and guarantees that your UI components only ever receive structurally valid union members.</p>
+<h2>Master TypeScript Type Narrowing Hands-On</h2>
+<p>To practice interactive control-flow narrowing, conditional types, mapped types, generics, and <code>satisfies</code> patterns, visit the <strong><a href="https://ts.edxpro.in">TypeScript Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Does the discriminant property have to be named <code>type</code> or <code>kind</code>?</strong>
+No. Any shared property holding distinct literal types works—<code>status</code>, <code>role</code>, <code>event</code>, <code>tag</code>, or <code>ok: true | false</code> are all common conventions. Pick one consistent name per domain model across your team.</p>
+<p><strong>Is <code>satisfies never</code> better than calling an <code>assertNever()</code> helper?</strong>
+Using <code>const _exhaustive: never = state;</code> works well for pure compile-time checks, while <code>assertNever(state)</code> adds a runtime safety throw if unexpected untyped JavaScript data ever sneaks into that branch in production.</p>
+<p><strong>Can discriminated unions work cleanly with React <code>useReducer</code>?</strong>
+Yes—they are a natural fit. Typing reducer actions as a discriminated union gives full autocomplete on <code>action.payload</code> inside every <code>case</code> block and guarantees every dispatched action matches its exact required arguments.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#typescript</span><span class="tag">#type-safety</span><span class="tag">#unions</span><span class="tag">#frontend</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice TypeScript hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://ts.edxpro.in">Open TypeScript Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/angular/angular-signals-vs-rxjs-state/">
+            <div>
+              <span class="pill">Angular</span>
+              <h2>Angular Signals vs. RxJS: Choosing the Right Reactive Primitive</h2>
+              <p>Understand when to use Angular Signals for synchronous UI state versus RxJS Observables for async streams, plus clean interop with toSignal() and toObservable().</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/apitest/api-bola-idor-contract-testing/">
+            <div>
+              <span class="pill">API Testing</span>
+              <h2>API Security &amp; Contract Testing: Stopping BOLA/IDOR and Schema Drift</h2>
+              <p>Go beyond status == 200 checks. Catch BOLA/IDOR authorization leaks, breaking JSON Schema drift, and webhook replay attacks automatically in CI.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/cucumber/declarative-gherkin-bdd-patterns/">
+            <div>
+              <span class="pill">Cucumber</span>
+              <h2>Declarative Gherkin &amp; Clean BDD Architecture With Cucumber</h2>
+              <p>Stop writing brittle click-script Gherkin. Learn declarative BDD with Rule blocks, Example Mapping, DI state sharing, and hybrid API+UI Cucumber steps.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

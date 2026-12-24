@@ -145,7 +145,7 @@
   </nav>
   <main class="container">
     <section class="hero">
-      <span class="pill">8 Articles Published</span>
+      <span class="pill">13 Articles Published</span>
       <h1>Engineering Blog</h1>
       <p>Zero-fluff guides, architecture deep dives, and production lessons across Frontend, Backend, DevOps, AI Agents, and QA Automation.</p>
     </section>
@@ -153,11 +153,19 @@
     <section class="controls" aria-label="Filter articles">
       <input id="blog-search" class="search" type="search" placeholder="Search articles, tags, or topics..." />
       <button class="filter-btn active" type="button" data-filter="all">All</button>
-      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button>
+      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="angular">Angular</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="llm">LLM</button><button class="filter-btn" type="button" data-filter="nodejs">Node.js</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="postgresql">PostgreSQL</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button><button class="filter-btn" type="button" data-filter="typescript">TypeScript</button>
     </section>
 
     <section id="blog-grid" class="grid" aria-label="Article list">
       
+      <a class="card" data-category="angular" data-search="angular signals vs. rxjs: choosing the right reactive primitive understand when to use angular signals for synchronous ui state versus rxjs observables for async streams, plus clean interop with tosignal() and toobservable(). angular angular signals rxjs frontend" href="/blog/angular/angular-signals-vs-rxjs-state/">
+        <div>
+          <span class="pill">Angular</span>
+          <h2>Angular Signals vs. RxJS: Choosing the Right Reactive Primitive</h2>
+          <p>Understand when to use Angular Signals for synchronous UI state versus RxJS Observables for async streams, plus clean interop with toSignal() and toObservable().</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
       <a class="card" data-category="apitest" data-search="api security &amp; contract testing: stopping bola/idor and schema drift go beyond status == 200 checks. catch bola/idor authorization leaks, breaking json schema drift, and webhook replay attacks automatically in ci. api testing api-testing security json-schema pact" href="/blog/apitest/api-bola-idor-contract-testing/">
         <div>
           <span class="pill">API Testing</span>
@@ -182,6 +190,14 @@
         </div>
         <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
       </a>
+      <a class="card" data-category="nodejs" data-search="don&#39;t block the node.js event loop: diagnosing latency spikes learn how synchronous cpu work, redos regexes, and giant json parsing freeze the node.js event loop — and how to fix them with worker threads, streams, and libuv. node.js nodejs event-loop performance backend" href="/blog/nodejs/nodejs-event-loop-blocking-async/">
+        <div>
+          <span class="pill">Node.js</span>
+          <h2>Don&#39;t Block the Node.js Event Loop: Diagnosing Latency Spikes</h2>
+          <p>Learn how synchronous CPU work, ReDoS regexes, and giant JSON parsing freeze the Node.js event loop — and how to fix them with worker threads, streams, and libuv.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
       <a class="card" data-category="selenium" data-search="fixing staleelementreferenceexception &amp; flaky waits in selenium 4 eliminate staleelementreferenceexception and thread.sleep flakiness in selenium 4 with explicit webdriverwait, fluentwait, and clean by-locator page objects. selenium selenium webdriver waits qa-automation" href="/blog/selenium/selenium-stale-element-and-waits/">
         <div>
           <span class="pill">Selenium</span>
@@ -195,6 +211,30 @@
           <span class="pill">RAG</span>
           <h2>Hybrid Search for RAG: Combining BM25, Dense Vectors &amp; Rerankers</h2>
           <p>Fix missed error codes and weak retrieval in RAG apps by combining BM25 keyword search, dense vector embeddings, Reciprocal Rank Fusion, and cross-encoder reranking.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="llm" data-search="llm structured outputs: guaranteeing valid json with constrained decoding stop writing brittle regex to strip markdown fences from llm replies. enforce 100% schema-valid json using constrained decoding, pydantic/zod, and nullable fields. llm llm structured-outputs json-schema ai-engineering" href="/blog/llm/llm-structured-outputs-json-schema/">
+        <div>
+          <span class="pill">LLM</span>
+          <h2>LLM Structured Outputs: Guaranteeing Valid JSON With Constrained Decoding</h2>
+          <p>Stop writing brittle regex to strip Markdown fences from LLM replies. Enforce 100% schema-valid JSON using Constrained Decoding, Pydantic/Zod, and nullable fields.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="postgresql" data-search="postgresql mvcc, vacuum &amp; b-tree indexing internals explained understand why postgresql update creates dead tuples, how mvcc prevents read-write locks, when autovacuum falls behind, and how composite b-tree indexes speed up slow queries. postgresql postgresql database indexing mvcc" href="/blog/postgresql/postgresql-mvcc-vacuum-indexing/">
+        <div>
+          <span class="pill">PostgreSQL</span>
+          <h2>PostgreSQL MVCC, VACUUM &amp; B-Tree Indexing Internals Explained</h2>
+          <p>Understand why PostgreSQL UPDATE creates dead tuples, how MVCC prevents read-write locks, when autovacuum falls behind, and how composite B-Tree indexes speed up slow queries.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="typescript" data-search="typescript discriminated unions &amp; exhaustiveness checking eliminate impossible ui and api states in typescript using discriminated unions, the never exhaustiveness check, and strict type narrowing. typescript typescript type-safety unions frontend" href="/blog/typescript/typescript-discriminated-unions-exhaustiveness/">
+        <div>
+          <span class="pill">TypeScript</span>
+          <h2>TypeScript Discriminated Unions &amp; Exhaustiveness Checking</h2>
+          <p>Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing.</p>
         </div>
         <div style="font-size:0.78rem;color:#94a3b8">2026-12-24 &middot; 7 min read</div>
       </a>

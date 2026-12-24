@@ -1,5 +1,22 @@
 [
   {
+    "slug": "angular-signals-vs-rxjs-state",
+    "categorySlug": "angular",
+    "title": "Angular Signals vs. RxJS: Choosing the Right Reactive Primitive",
+    "category": "Angular",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Understand when to use Angular Signals for synchronous UI state versus RxJS Observables for async streams, plus clean interop with toSignal() and toObservable().",
+    "subdomainUrl": "https://angular.edxpro.in",
+    "tags": [
+      "angular",
+      "signals",
+      "rxjs",
+      "frontend"
+    ]
+  },
+  {
     "slug": "api-bola-idor-contract-testing",
     "categorySlug": "apitest",
     "title": "API Security & Contract Testing: Stopping BOLA/IDOR and Schema Drift",
@@ -51,6 +68,23 @@
     ]
   },
   {
+    "slug": "nodejs-event-loop-blocking-async",
+    "categorySlug": "nodejs",
+    "title": "Don't Block the Node.js Event Loop: Diagnosing Latency Spikes",
+    "category": "Node.js",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Learn how synchronous CPU work, ReDoS regexes, and giant JSON parsing freeze the Node.js event loop — and how to fix them with worker threads, streams, and libuv.",
+    "subdomainUrl": "https://node.edxpro.in",
+    "tags": [
+      "nodejs",
+      "event-loop",
+      "performance",
+      "backend"
+    ]
+  },
+  {
     "slug": "selenium-stale-element-and-waits",
     "categorySlug": "selenium",
     "title": "Fixing StaleElementReferenceException & Flaky Waits in Selenium 4",
@@ -83,6 +117,57 @@
       "bm25",
       "reranking",
       "ai"
+    ]
+  },
+  {
+    "slug": "llm-structured-outputs-json-schema",
+    "categorySlug": "llm",
+    "title": "LLM Structured Outputs: Guaranteeing Valid JSON With Constrained Decoding",
+    "category": "LLM",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Stop writing brittle regex to strip Markdown fences from LLM replies. Enforce 100% schema-valid JSON using Constrained Decoding, Pydantic/Zod, and nullable fields.",
+    "subdomainUrl": "https://llm.edxpro.in",
+    "tags": [
+      "llm",
+      "structured-outputs",
+      "json-schema",
+      "ai-engineering"
+    ]
+  },
+  {
+    "slug": "postgresql-mvcc-vacuum-indexing",
+    "categorySlug": "postgresql",
+    "title": "PostgreSQL MVCC, VACUUM & B-Tree Indexing Internals Explained",
+    "category": "PostgreSQL",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Understand why PostgreSQL UPDATE creates dead tuples, how MVCC prevents read-write locks, when autovacuum falls behind, and how composite B-Tree indexes speed up slow queries.",
+    "subdomainUrl": "https://psql.edxpro.in",
+    "tags": [
+      "postgresql",
+      "database",
+      "indexing",
+      "mvcc"
+    ]
+  },
+  {
+    "slug": "typescript-discriminated-unions-exhaustiveness",
+    "categorySlug": "typescript",
+    "title": "TypeScript Discriminated Unions & Exhaustiveness Checking",
+    "category": "TypeScript",
+    "date": "2026-12-24",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Eliminate impossible UI and API states in TypeScript using discriminated unions, the never exhaustiveness check, and strict type narrowing.",
+    "subdomainUrl": "https://ts.edxpro.in",
+    "tags": [
+      "typescript",
+      "type-safety",
+      "unions",
+      "frontend"
     ]
   },
   {
