@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Production Debugging: systemd, cgroups, OOM Kills &amp; Disk I/O | edxpro.in Blog</title>
+  <meta name="description" content="Diagnose crashing Linux services calmly using journalctl, systemd unit hardening, cgroup memory limits, dmesg OOM-killer logs, and iostat/df inode checks." />
+  <meta name="keywords" content="linux, systemd, devops, debugging, troubleshooting" />
+  <link rel="canonical" href="https://edxpro.in/blog/linux/linux-systemd-cgroups-troubleshooting/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Linux Production Debugging: systemd, cgroups, OOM Kills &amp; Disk I/O" />
+  <meta property="og:description" content="Diagnose crashing Linux services calmly using journalctl, systemd unit hardening, cgroup memory limits, dmesg OOM-killer logs, and iostat/df inode checks." />
+  <meta property="og:url" content="https://edxpro.in/blog/linux/linux-systemd-cgroups-troubleshooting/" />
+  <meta property="article:published_time" content="2026-12-25" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Linux Production Debugging: systemd, cgroups, OOM Kills &amp; Disk I/O" />
+  <meta name="twitter:description" content="Diagnose crashing Linux services calmly using journalctl, systemd unit hardening, cgroup memory limits, dmesg OOM-killer logs, and iostat/df inode checks." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Linux Production Debugging: systemd, cgroups, OOM Kills & Disk I/O","description":"Diagnose crashing Linux services calmly using journalctl, systemd unit hardening, cgroup memory limits, dmesg OOM-killer logs, and iostat/df inode checks.","datePublished":"2026-12-25","dateModified":"2026-12-25","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/linux/linux-systemd-cgroups-troubleshooting/","keywords":"linux, systemd, devops, debugging, troubleshooting"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Linux
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Linux</span>
+        <h1>Linux Production Debugging: systemd, cgroups, OOM Kills &amp; Disk I/O</h1>
+        <div class="meta">
+          <time datetime="2026-12-25">2026-12-25</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Ask the Kernel What Actually Killed Your Process</h2>
+<p>When a Linux server or container misbehaves in production—a service restarts every two minutes, writes fail with <em>&quot;No space left on device&quot;</em> even though <code>df -h</code> shows 40% free, or latency suddenly spikes—panicking and blindly restarting the box destroys the exact forensic clues you need to fix the root cause permanently.</p>
+<p>Calm Linux debugging starts with knowing <strong>which subsystem owns the evidence</strong>:</p>
+<ul>
+<li><strong><code>systemd</code> &amp; <code>journalctl</code></strong> record why a managed service started, exited, or restarted (exit codes, signals, stdout/stderr timestamps).</li>
+<li><strong>Kernel ring buffer (<code>dmesg</code>) &amp; <code>cgroups</code></strong> reveal silent hardware faults and <strong>OOM (Out-Of-Memory) kills</strong> when a process hits its container or unit memory ceiling and gets terminated immediately with <code>SIGKILL</code> (exit code <strong><code>137</code></strong>).</li>
+<li><strong>Filesystem metadata (<code>df -h</code> vs. <code>df -i</code>) &amp; open handles (<code>lsof +L1</code>)</strong> expose exhausted inodes or deleted log files still pinned open by a running process.</li>
+</ul>
+<p>Following that disciplined checklist turns mysterious 2 AM outages into predictable, repeatable five-minute investigations.</p>
+<h2>A Realistic Production Scenario: Exit Code 137 &amp; the Ghost Disk Full Error</h2>
+<p>Consider an API host that began throwing two unrelated alarms overnight. First, the primary Python worker kept restarting every fifteen minutes with zero Python traceback in application logs—just an abrupt restart inside <code>systemd</code>. Second, a neighboring logging agent refused to write new files with <code>ENOSPC: No space left on device</code>, even though <code>df -h</code> cheerfully reported 18 GB of free disk space.</p>
+<p>Checking <code>journalctl -u worker.service -n 50</code> alongside <code>dmesg -T | grep -i oom</code> immediately revealed the first culprit: the worker hit its <code>MemoryMax=1G</code> cgroup limit during a batch CSV export, triggering the kernel OOM killer (<code>Killed process ... anon-rss:1048576kB</code>, exit status <code>137</code>). Meanwhile, running <code>df -i</code> exposed the second culprit: a runaway job had generated millions of tiny session files inside <code>/tmp</code>, hitting <strong>100% inode exhaustion</strong> even though total byte usage stayed low.</p>
+<h2>Before and After: Blind Restarts vs. Forensic Linux Triage Commands</h2>
+<p>Notice how four concise, read-only commands isolate exit codes, OOM events, inode exhaustion, and unlinked open files in under thirty seconds.</p>
+<pre><code class="language-bash"># 1. Inspect service exit status, restart count &amp; recent logs (never guess!)
+systemctl status worker.service --no-pager
+journalctl -u worker.service --since &quot;1 hour ago&quot; -n 100 --no-pager
+
+# 2. Check if the Linux kernel OOM killer terminated the process (exit code 137)
+dmesg -T | grep -iE &quot;killed process|out of memory|oom-kill&quot;
+
+# 3. Check BOTH disk byte usage AND inode exhaustion
+df -h &amp;&amp; df -i
+
+# 4. Find large deleted files still held open by a running daemon
+lsof +L1 | head -n 20
+</code></pre>
+<p>Look closely at step 4 (<code>lsof +L1</code>). A classic Linux surprise occurs when someone runs <code>rm /var/log/app.log</code> to free disk space while the application still holds that file descriptor open. The filename disappears from <code>ls</code>, yet Linux does <strong>not</strong> reclaim the underlying disk blocks until the process closes the descriptor (via log rotation <code>SIGHUP</code>/<code>copytruncate</code> or a clean reload).</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Confusing <code>SIGKILL</code> (exit 137) with an application crash.</strong> When a process receives <code>128 + 9 = 137</code>, it never gets a chance to run <code>try/finally</code>, flush buffers, or print a stack trace. Whenever you see exit code <code>137</code> in <code>systemd</code> or Docker/Kubernetes, check kernel OOM logs and cgroup memory limits (<code>MemoryMax</code> / container limit) <em>first</em> before hunting through application exceptions.</p>
+<p><strong>2. Running <code>rm -rf</code> on huge logs instead of truncating or configuring <code>logrotate</code>.</strong> Deleting an actively written log file hides it without releasing disk blocks. To reclaim space immediately without restarting a critical service, use <code>truncate -s 0 /var/log/app.log</code> (or <code>: &gt; /var/log/app.log</code>) and fix <code>logrotate</code> afterward so the file rotates safely on schedule.</p>
+<p><strong>3. Forgetting systemd restart backoff &amp; hardening directives.</strong> A bare unit file without <code>Restart=on-failure</code>, <code>RestartSec=5s</code>, or resource caps lets a crashing worker hammer the CPU in a tight loop or consume every byte of host RAM. Adding <code>MemoryMax=</code> and <code>CPUQuota=</code> isolates noisy services cleanly using kernel cgroups v2.</p>
+<p><strong>4. Looking only at total CPU % instead of load average and I/O wait (<code>%iowait</code>).</strong> A server can sit at a low user CPU percentage while feeling completely frozen because disks are saturated. Running <code>vmstat 1 5</code> or <code>iostat -xz 1</code> immediately separates <strong>CPU-bound saturation</strong> from <strong>disk I/O stalls</strong> (look at the <code>wa</code> column and high <code>%util</code> / <code>await</code> latency).</p>
+<p><strong>5. Granting broad permissions with <code>chmod 777</code> to silence access errors.</strong> Always inspect exact ownership and modes (<code>ls -la</code>, <code>namei -l /path/to/file</code>) or check SELinux/AppArmor audit logs before touching permissions. World-writable directories create immediate privilege-escalation risks on multi-user or containerized hosts.</p>
+<h2>Comparison: Common Outage Symptom vs. Exact Linux Diagnostic Tool</h2>
+<table>
+<thead>
+<tr>
+<th>Production Symptom</th>
+<th>First Command to Run</th>
+<th>Root Cause It Exposes</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Service restarts with no traceback</td>
+<td><code>dmesg -T | grep -i oom</code></td>
+<td>Kernel OOM kill (exit code <code>137</code>)</td>
+</tr>
+<tr>
+<td><code>ENOSPC</code> despite free <code>df -h</code> bytes</td>
+<td><code>df -i</code></td>
+<td>100% inode exhaustion from tiny files</td>
+</tr>
+<tr>
+<td><code>df -h</code> high after deleting logs</td>
+<td><code>lsof +L1</code></td>
+<td>Unlinked file still held open by daemon</td>
+</tr>
+<tr>
+<td>Slow server despite low CPU <code>%us</code></td>
+<td><code>vmstat 1 5</code> / <code>iostat -xz 1</code></td>
+<td>Heavy disk <code>%iowait</code> or swap thrashing</td>
+</tr>
+<tr>
+<td>Unit fails immediately on boot</td>
+<td><code>journalctl -u &lt;svc&gt; -b</code></td>
+<td>Missing env var, bad ExecStart, or port conflict</td>
+</tr>
+</tbody></table>
+<h2>Hardening a Production <code>systemd</code> Service Unit</h2>
+<p>Once you stabilize an incident, encode protection straight into the service&#39;s <code>systemd</code> unit file. Combine <code>Restart=on-failure</code> and <code>RestartSec=5s</code> with explicit <code>MemoryMax=1G</code> (so one runaway batch job cannot take down neighboring daemons on the same VM) and <code>StandardOutput=journal</code> so logs rotate automatically through <code>journald</code> with zero unbounded flat files. Running <code>systemd-analyze verify /etc/systemd/system/worker.service</code> validates syntax before you reload with <code>systemctl daemon-reload</code>, ensuring your next deployment boots cleanly and degrades predictably under pressure.</p>
+<h2>Master Linux Internals &amp; Troubleshooting Hands-On</h2>
+<p>To explore interactive process trees, file-descriptor &amp; inode diagrams, cgroups v2 resource limits, <code>systemd</code> lifecycle state machines, and shell pipeline labs, visit the <strong><a href="https://linux.edxpro.in">Linux Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Why does Linux use <code>137</code> for an OOM kill?</strong>
+By POSIX shell convention, a process terminated by a signal reports exit code <code>128 + signal_number</code>. The Linux OOM killer sends <code>SIGKILL</code> (signal <code>9</code>), producing <code>128 + 9 = 137</code>.</p>
+<p><strong>How can I safely limit <code>journalctl</code> disk growth on a small VM?</strong>
+Configure <code>SystemMaxUse=500M</code> in <code>/etc/systemd/journald.conf</code> and restart <code>systemd-journald</code>, or run <code>journalctl --vacuum-size=500M</code> to trim older compressed journal archives immediately without interrupting live services.</p>
+<p><strong>What is the difference between <code>kill -15</code> (<code>SIGTERM</code>) and <code>kill -9</code> (<code>SIGKILL</code>)?</strong>
+<code>SIGTERM</code> (<code>15</code>) politely asks a process to close database pools, finish in-flight requests, and exit gracefully. <code>SIGKILL</code> (<code>9</code>) instructs the kernel to terminate the process instantly with zero cleanup—always try <code>SIGTERM</code> first and reserve <code>SIGKILL</code> strictly for hung processes.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#linux</span><span class="tag">#systemd</span><span class="tag">#devops</span><span class="tag">#debugging</span><span class="tag">#troubleshooting</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Linux hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://linux.edxpro.in">Open Linux Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/css/css-grid-vs-flexbox-subgrid/">
+            <div>
+              <span class="pill">CSS</span>
+              <h2>CSS Grid vs. Flexbox vs. Subgrid: Choosing the Right Layout Engine</h2>
+              <p>Learn when to use CSS Flexbox for one-dimensional flow, CSS Grid for two-dimensional tracks, and Subgrid to align nested cards without fragile fixed heights.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-25 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/cicd/github-actions-caching-matrix-security/">
+            <div>
+              <span class="pill">CI/CD</span>
+              <h2>GitHub Actions CI/CD Optimization: Caching, Matrices &amp; OIDC Security</h2>
+              <p>Cut CI pipeline times in half using dependency caching, concurrency cancellation, smart matrix strategies, and passwordless cloud deployments with GitHub Actions OIDC.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-25 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/java/java-virtual-threads-loom-concurrency/">
+            <div>
+              <span class="pill">Java</span>
+              <h2>Java Virtual Threads (Project Loom): Scaling Concurrency Without Thread Pools</h2>
+              <p>Understand how Java 21+ Virtual Threads decouple logical tasks from OS threads, eliminate platform thread-pool exhaustion, and avoid pinning traps with synchronized.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-25 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

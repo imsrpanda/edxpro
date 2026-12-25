@@ -1,5 +1,95 @@
 [
   {
+    "slug": "css-grid-vs-flexbox-subgrid",
+    "categorySlug": "css",
+    "title": "CSS Grid vs. Flexbox vs. Subgrid: Choosing the Right Layout Engine",
+    "category": "CSS",
+    "date": "2026-12-25",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Learn when to use CSS Flexbox for one-dimensional flow, CSS Grid for two-dimensional tracks, and Subgrid to align nested cards without fragile fixed heights.",
+    "subdomainUrl": "https://css.edxpro.in",
+    "tags": [
+      "css",
+      "flexbox",
+      "css-grid",
+      "subgrid",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "github-actions-caching-matrix-security",
+    "categorySlug": "cicd",
+    "title": "GitHub Actions CI/CD Optimization: Caching, Matrices & OIDC Security",
+    "category": "CI/CD",
+    "date": "2026-12-25",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Cut CI pipeline times in half using dependency caching, concurrency cancellation, smart matrix strategies, and passwordless cloud deployments with GitHub Actions OIDC.",
+    "subdomainUrl": "https://cicd.edxpro.in",
+    "tags": [
+      "cicd",
+      "github-actions",
+      "devops",
+      "security",
+      "automation"
+    ]
+  },
+  {
+    "slug": "java-virtual-threads-loom-concurrency",
+    "categorySlug": "java",
+    "title": "Java Virtual Threads (Project Loom): Scaling Concurrency Without Thread Pools",
+    "category": "Java",
+    "date": "2026-12-25",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Understand how Java 21+ Virtual Threads decouple logical tasks from OS threads, eliminate platform thread-pool exhaustion, and avoid pinning traps with synchronized.",
+    "subdomainUrl": "https://java.edxpro.in",
+    "tags": [
+      "java",
+      "virtual-threads",
+      "project-loom",
+      "concurrency",
+      "backend"
+    ]
+  },
+  {
+    "slug": "linux-systemd-cgroups-troubleshooting",
+    "categorySlug": "linux",
+    "title": "Linux Production Debugging: systemd, cgroups, OOM Kills & Disk I/O",
+    "category": "Linux",
+    "date": "2026-12-25",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Diagnose crashing Linux services calmly using journalctl, systemd unit hardening, cgroup memory limits, dmesg OOM-killer logs, and iostat/df inode checks.",
+    "subdomainUrl": "https://linux.edxpro.in",
+    "tags": [
+      "linux",
+      "systemd",
+      "devops",
+      "debugging",
+      "troubleshooting"
+    ]
+  },
+  {
+    "slug": "python-asyncio-taskgroup-concurrency",
+    "categorySlug": "python",
+    "title": "Python asyncio TaskGroup & Structured Concurrency in Production",
+    "category": "Python",
+    "date": "2026-12-25",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Replace leaky fire-and-forget asyncio.create_task() and awkward gather() error handling with Python 3.11+ TaskGroup, timeouts, and bounded Semaphores.",
+    "subdomainUrl": "https://python.edxpro.in",
+    "tags": [
+      "python",
+      "asyncio",
+      "concurrency",
+      "backend",
+      "performance"
+    ]
+  },
+  {
     "slug": "angular-signals-vs-rxjs-state",
     "categorySlug": "angular",
     "title": "Angular Signals vs. RxJS: Choosing the Right Reactive Primitive",
