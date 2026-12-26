@@ -145,7 +145,7 @@
   </nav>
   <main class="container">
     <section class="hero">
-      <span class="pill">18 Articles Published</span>
+      <span class="pill">23 Articles Published</span>
       <h1>Engineering Blog</h1>
       <p>Zero-fluff guides, architecture deep dives, and production lessons across Frontend, Backend, DevOps, AI Agents, and QA Automation.</p>
     </section>
@@ -153,11 +153,51 @@
     <section class="controls" aria-label="Filter articles">
       <input id="blog-search" class="search" type="search" placeholder="Search articles, tags, or topics..." />
       <button class="filter-btn active" type="button" data-filter="all">All</button>
-      <button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="angular">Angular</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="cicd">CI/CD</button><button class="filter-btn" type="button" data-filter="css">CSS</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="java">Java</button><button class="filter-btn" type="button" data-filter="linux">Linux</button><button class="filter-btn" type="button" data-filter="llm">LLM</button><button class="filter-btn" type="button" data-filter="nodejs">Node.js</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="postgresql">PostgreSQL</button><button class="filter-btn" type="button" data-filter="python">Python</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button><button class="filter-btn" type="button" data-filter="typescript">TypeScript</button>
+      <button class="filter-btn" type="button" data-filter="dotnet">.NET</button><button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="angular">Angular</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="azure">Azure</button><button class="filter-btn" type="button" data-filter="cicd">CI/CD</button><button class="filter-btn" type="button" data-filter="css">CSS</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="html">HTML</button><button class="filter-btn" type="button" data-filter="java">Java</button><button class="filter-btn" type="button" data-filter="javascript">JavaScript</button><button class="filter-btn" type="button" data-filter="linux">Linux</button><button class="filter-btn" type="button" data-filter="llm">LLM</button><button class="filter-btn" type="button" data-filter="nodejs">Node.js</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="postgresql">PostgreSQL</button><button class="filter-btn" type="button" data-filter="python">Python</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button><button class="filter-btn" type="button" data-filter="typescript">TypeScript</button><button class="filter-btn" type="button" data-filter="vue">Vue</button>
     </section>
 
     <section id="blog-grid" class="grid" aria-label="Article list">
       
+      <a class="card" data-category="dotnet" data-search=".net dependency injection lifetimes: avoiding captive dependencies in production understand asp.net core singleton, scoped, and transient di lifetimes, eliminate captive dbcontext bugs, and build clean minimal apis in modern .net. .net dotnet csharp dependency-injection backend aspnet" href="/blog/dotnet/dotnet-minimal-apis-di-lifetimes/">
+        <div>
+          <span class="pill">.NET</span>
+          <h2>.NET Dependency Injection Lifetimes: Avoiding Captive Dependencies in Production</h2>
+          <p>Understand ASP.NET Core Singleton, Scoped, and Transient DI lifetimes, eliminate captive DbContext bugs, and build clean Minimal APIs in modern .NET.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-26 &middot; 8 min read</div>
+      </a>
+      <a class="card" data-category="azure" data-search="azure managed identity, rbac &amp; key vault: zero-secret cloud deployments eliminate hardcoded connection strings and rotated client secrets on azure using managed identity, least-privilege rbac roles, and defaultazurecredential. azure azure security managed-identity key-vault devops" href="/blog/azure/azure-managed-identity-rbac-keyvault/">
+        <div>
+          <span class="pill">Azure</span>
+          <h2>Azure Managed Identity, RBAC &amp; Key Vault: Zero-Secret Cloud Deployments</h2>
+          <p>Eliminate hardcoded connection strings and rotated client secrets on Azure using Managed Identity, least-privilege RBAC roles, and DefaultAzureCredential.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-26 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="javascript" data-search="javascript event loop, microtasks &amp; abortcontroller cancellation explained master javascript microtask vs. macrotask execution order, understand why promise callbacks beat settimeout(0), and cancel stale fetch requests cleanly with abortcontroller. javascript javascript event-loop promises abortcontroller frontend" href="/blog/javascript/javascript-event-loop-microtasks-abortcontroller/">
+        <div>
+          <span class="pill">JavaScript</span>
+          <h2>JavaScript Event Loop, Microtasks &amp; AbortController Cancellation Explained</h2>
+          <p>Master JavaScript microtask vs. macrotask execution order, understand why Promise callbacks beat setTimeout(0), and cancel stale fetch requests cleanly with AbortController.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-26 &middot; 8 min read</div>
+      </a>
+      <a class="card" data-category="html" data-search="native html dialog, popover api &amp; semantic accessibility done right replace fragile div-based modals and dropdowns with native html &lt;dialog&gt;, the popover api, semantic landmarks, and built-in keyboard accessibility. html html accessibility dialog popover frontend" href="/blog/html/html-semantic-dialog-popover-accessibility/">
+        <div>
+          <span class="pill">HTML</span>
+          <h2>Native HTML Dialog, Popover API &amp; Semantic Accessibility Done Right</h2>
+          <p>Replace fragile div-based modals and dropdowns with native HTML &lt;dialog&gt;, the Popover API, semantic landmarks, and built-in keyboard accessibility.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-26 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="vue" data-search="vue 3 reactivity explained: ref() vs. reactive(), watch &amp; computed traps understand how vue 3 proxy reactivity tracks dependencies, why destructuring reactive() breaks updates, and when to prefer ref(), computed(), or watch(). vue vue vue3 reactivity frontend javascript" href="/blog/vue/vue-reactivity-ref-vs-reactive-computed/">
+        <div>
+          <span class="pill">Vue</span>
+          <h2>Vue 3 Reactivity Explained: ref() vs. reactive(), watch &amp; Computed Traps</h2>
+          <p>Understand how Vue 3 Proxy reactivity tracks dependencies, why destructuring reactive() breaks updates, and when to prefer ref(), computed(), or watch().</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-26 &middot; 7 min read</div>
+      </a>
       <a class="card" data-category="css" data-search="css grid vs. flexbox vs. subgrid: choosing the right layout engine learn when to use css flexbox for one-dimensional flow, css grid for two-dimensional tracks, and subgrid to align nested cards without fragile fixed heights. css css flexbox css-grid subgrid frontend" href="/blog/css/css-grid-vs-flexbox-subgrid/">
         <div>
           <span class="pill">CSS</span>

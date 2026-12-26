@@ -1,5 +1,95 @@
 [
   {
+    "slug": "dotnet-minimal-apis-di-lifetimes",
+    "categorySlug": "dotnet",
+    "title": ".NET Dependency Injection Lifetimes: Avoiding Captive Dependencies in Production",
+    "category": ".NET",
+    "date": "2026-12-26",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Understand ASP.NET Core Singleton, Scoped, and Transient DI lifetimes, eliminate captive DbContext bugs, and build clean Minimal APIs in modern .NET.",
+    "subdomainUrl": "https://dotnet.edxpro.in",
+    "tags": [
+      "dotnet",
+      "csharp",
+      "dependency-injection",
+      "backend",
+      "aspnet"
+    ]
+  },
+  {
+    "slug": "azure-managed-identity-rbac-keyvault",
+    "categorySlug": "azure",
+    "title": "Azure Managed Identity, RBAC & Key Vault: Zero-Secret Cloud Deployments",
+    "category": "Azure",
+    "date": "2026-12-26",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Eliminate hardcoded connection strings and rotated client secrets on Azure using Managed Identity, least-privilege RBAC roles, and DefaultAzureCredential.",
+    "subdomainUrl": "https://azure.edxpro.in",
+    "tags": [
+      "azure",
+      "security",
+      "managed-identity",
+      "key-vault",
+      "devops"
+    ]
+  },
+  {
+    "slug": "javascript-event-loop-microtasks-abortcontroller",
+    "categorySlug": "javascript",
+    "title": "JavaScript Event Loop, Microtasks & AbortController Cancellation Explained",
+    "category": "JavaScript",
+    "date": "2026-12-26",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Master JavaScript microtask vs. macrotask execution order, understand why Promise callbacks beat setTimeout(0), and cancel stale fetch requests cleanly with AbortController.",
+    "subdomainUrl": "https://js.edxpro.in",
+    "tags": [
+      "javascript",
+      "event-loop",
+      "promises",
+      "abortcontroller",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "html-semantic-dialog-popover-accessibility",
+    "categorySlug": "html",
+    "title": "Native HTML Dialog, Popover API & Semantic Accessibility Done Right",
+    "category": "HTML",
+    "date": "2026-12-26",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Replace fragile div-based modals and dropdowns with native HTML <dialog>, the Popover API, semantic landmarks, and built-in keyboard accessibility.",
+    "subdomainUrl": "https://html.edxpro.in",
+    "tags": [
+      "html",
+      "accessibility",
+      "dialog",
+      "popover",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "vue-reactivity-ref-vs-reactive-computed",
+    "categorySlug": "vue",
+    "title": "Vue 3 Reactivity Explained: ref() vs. reactive(), watch & Computed Traps",
+    "category": "Vue",
+    "date": "2026-12-26",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Understand how Vue 3 Proxy reactivity tracks dependencies, why destructuring reactive() breaks updates, and when to prefer ref(), computed(), or watch().",
+    "subdomainUrl": "https://vue.edxpro.in",
+    "tags": [
+      "vue",
+      "vue3",
+      "reactivity",
+      "frontend",
+      "javascript"
+    ]
+  },
+  {
     "slug": "css-grid-vs-flexbox-subgrid",
     "categorySlug": "css",
     "title": "CSS Grid vs. Flexbox vs. Subgrid: Choosing the Right Layout Engine",

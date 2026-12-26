@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://edxpro.in/blog/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://edxpro.in/blog/dotnet/dotnet-minimal-apis-di-lifetimes/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/azure/azure-managed-identity-rbac-keyvault/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/javascript/javascript-event-loop-microtasks-abortcontroller/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/html/html-semantic-dialog-popover-accessibility/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/vue/vue-reactivity-ref-vs-reactive-computed/</loc><lastmod>2026-12-26</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/css/css-grid-vs-flexbox-subgrid/</loc><lastmod>2026-12-25</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/cicd/github-actions-caching-matrix-security/</loc><lastmod>2026-12-25</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/java/java-virtual-threads-loom-concurrency/</loc><lastmod>2026-12-25</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
