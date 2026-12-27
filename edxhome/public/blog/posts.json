@@ -1,5 +1,95 @@
 [
   {
+    "slug": "docker-networking-compose-healthchecks",
+    "categorySlug": "docker",
+    "title": "Docker Compose Production Patterns: Healthchecks, Networks & Graceful Shutdown",
+    "category": "Docker",
+    "date": "2026-12-27",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling.",
+    "subdomainUrl": "https://docker.edxpro.in",
+    "tags": [
+      "docker",
+      "docker-compose",
+      "devops",
+      "containers",
+      "production"
+    ]
+  },
+  {
+    "slug": "playwright-auth-storage-state-sharding",
+    "categorySlug": "playwright",
+    "title": "Playwright at Scale: Auth storageState Reuse, Parallel Sharding & Trace Viewer",
+    "category": "Playwright",
+    "date": "2026-12-27",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer.",
+    "subdomainUrl": "https://playwright.edxpro.in",
+    "tags": [
+      "playwright",
+      "e2e-testing",
+      "qa",
+      "cicd",
+      "automation"
+    ]
+  },
+  {
+    "slug": "rag-chunking-evaluation-faithfulness",
+    "categorySlug": "rag",
+    "title": "RAG Chunking Strategies & Evaluation Metrics: Recall, Faithfulness & Drift",
+    "category": "RAG",
+    "date": "2026-12-27",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Fix hallucinated RAG answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring Recall@k and Faithfulness automatically.",
+    "subdomainUrl": "https://rag.edxpro.in",
+    "tags": [
+      "rag",
+      "chunking",
+      "evaluation",
+      "llm",
+      "ai-engineering"
+    ]
+  },
+  {
+    "slug": "react-usememo-usecallback-rerender-profiling",
+    "categorySlug": "react",
+    "title": "React Re-Render Performance: When useMemo & useCallback Actually Help",
+    "category": "React",
+    "date": "2026-12-27",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Stop blindly wrapping every function in useCallback. Learn when React re-renders actually hurt performance, how React Profiler pinpoints bottlenecks, and smarter composition fixes.",
+    "subdomainUrl": "https://react.edxpro.in",
+    "tags": [
+      "react",
+      "performance",
+      "usememo",
+      "usecallback",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "rest-api-idempotency-pagination-versioning",
+    "categorySlug": "api",
+    "title": "REST API Design Patterns: Idempotency Keys, Cursor Pagination & Versioning",
+    "category": "API Design",
+    "date": "2026-12-27",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients.",
+    "subdomainUrl": "https://api.edxpro.in",
+    "tags": [
+      "api-design",
+      "rest",
+      "idempotency",
+      "pagination",
+      "backend"
+    ]
+  },
+  {
     "slug": "dotnet-minimal-apis-di-lifetimes",
     "categorySlug": "dotnet",
     "title": ".NET Dependency Injection Lifetimes: Avoiding Captive Dependencies in Production",

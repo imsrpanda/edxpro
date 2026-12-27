@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>REST API Design Patterns: Idempotency Keys, Cursor Pagination &amp; Versioning | edxpro.in Blog</title>
+  <meta name="description" content="Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients." />
+  <meta name="keywords" content="api-design, rest, idempotency, pagination, backend" />
+  <link rel="canonical" href="https://edxpro.in/blog/api/rest-api-idempotency-pagination-versioning/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="REST API Design Patterns: Idempotency Keys, Cursor Pagination &amp; Versioning" />
+  <meta property="og:description" content="Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients." />
+  <meta property="og:url" content="https://edxpro.in/blog/api/rest-api-idempotency-pagination-versioning/" />
+  <meta property="article:published_time" content="2026-12-27" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="REST API Design Patterns: Idempotency Keys, Cursor Pagination &amp; Versioning" />
+  <meta name="twitter:description" content="Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"REST API Design Patterns: Idempotency Keys, Cursor Pagination & Versioning","description":"Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients.","datePublished":"2026-12-27","dateModified":"2026-12-27","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/api/rest-api-idempotency-pagination-versioning/","keywords":"api-design, rest, idempotency, pagination, backend"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / API Design
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">API Design</span>
+        <h1>REST API Design Patterns: Idempotency Keys, Cursor Pagination &amp; Versioning</h1>
+        <div class="meta">
+          <time datetime="2026-12-27">2026-12-27</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Networks Fail Halfway Through Requests</h2>
+<p>Designing a clean REST endpoint for the happy path takes ten minutes. Designing a REST API that survives real mobile networks, impatient double-clicks, rapidly shifting database tables, and clients running three versions behind takes intentional contracts.</p>
+<p>Three foundational design patterns eliminate the majority of production API incidents before they happen:</p>
+<ol>
+<li><strong>Idempotency keys</strong> make mutating <code>POST</code> requests safe to retry. HTTP networks cannot distinguish between <em>&quot;the server never received my payment request&quot;</em> and <em>&quot;the server charged the card, then the Wi-Fi dropped before the 200 OK arrived.&quot;</em> An <strong><code>Idempotency-Key</code></strong> header lets clients retry safely while the server replays the exact stored response instead of executing the charge twice.</li>
+<li><strong>Cursor pagination</strong> replaces fragile <code>OFFSET</code>/<code>LIMIT</code> paging. Offset pagination slows down linearly as page numbers grow <em>and</em> skips or duplicates rows whenever new records are inserted between page fetches. An opaque keyset cursor anchors every page cleanly to the last seen record.</li>
+<li><strong>Predictable API versioning &amp; Problem Details (<code>RFC 9457</code>)</strong> let your backend add fields, deprecate endpoints, and communicate structured errors without breaking existing SDKs or mobile apps pinned in app stores.</li>
+</ol>
+<h2>A Realistic Production Scenario: Duplicate Charges &amp; Shifting Order Feeds</h2>
+<p>Consider a marketplace backend powering mobile checkout and seller order history. Two costly bugs appeared within the same week. First, a customer on spotty cellular data tapped &quot;Pay Now&quot;, waited four seconds, saw a network timeout, and tapped again—resulting in <strong>two separate credit card charges</strong> because the <code>POST /v1/orders</code> endpoint executed blindly on every retry.</p>
+<p>Second, warehouse staff scrolling through live orders reported missing orders whenever new checkouts arrived while they paged through <code>?page=3&amp;limit=25</code>. Internally, PostgreSQL used <code>OFFSET 50 LIMIT 25</code>: every new insert shifted row positions forward, silently duplicating rows already viewed and skipping items right at the page boundary—while <code>OFFSET 50000</code> spiked query latency above 900 milliseconds.</p>
+<p>Introducing <code>Idempotency-Key</code> storage on <code>POST /v1/orders</code> and switching order history to keyset cursor pagination (<code>?limit=25&amp;cursor=...</code>) eliminated duplicate charges completely and locked page-1 through page-10,000 query latency under 8 milliseconds.</p>
+<h2>Before and After: Naive <code>POST</code> + <code>OFFSET</code> vs. Idempotent Keyset API</h2>
+<p>Notice how explicit HTTP semantics protect both retry safety and large-table pagination performance simultaneously.</p>
+<pre><code class="language-http"># Before: unsafe retry &amp; slow OFFSET pagination that skips live rows
+POST /v1/orders
+Content-Type: application/json
+{ &quot;cartId&quot;: &quot;crt_92&quot;, &quot;amountCents&quot;: 4900 }
+
+GET /v1/orders?page=400&amp;limit=25   # Scans &amp; discards 10,000 rows in SQL!
+
+# After: idempotent POST + stable cursor-based pagination
+POST /v1/orders
+Idempotency-Key: 9f4c8b1e-7a2d-4c11-9e2a-1d3f5e7a9b0c
+Content-Type: application/json
+{ &quot;cartId&quot;: &quot;crt_92&quot;, &quot;amountCents&quot;: 4900 }
+
+GET /v1/orders?limit=25&amp;cursor=eyJjcmVhdGVkQXQiOiIyMDI2LTEyLTI3VDAyOjE1OjAwWiIsImlkIjoib3JkXzU1MSJ9
+</code></pre>
+<p>On the server, enforce a <strong>unique database constraint</strong> on <code>(tenant_id, idempotency_key)</code> before charging any payment gateway. If the same key arrives again with an identical payload hash, return the cached original status code and JSON body; if the same key arrives with a <em>different</em> payload, reject it immediately with <code>409 Conflict</code> or <code>422 Unprocessable Entity</code> to prevent accidental key reuse bugs.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Checking idempotency keys in memory instead of a durable store.</strong> Storing seen keys inside a local Node.js <code>Map</code> or Java cache fails the instant traffic load-balances across two container replicas or a pod restarts. Always persist idempotency keys in PostgreSQL or Redis with an explicit TTL (commonly 24 hours) and a unique constraint so concurrent duplicate requests cannot race past an <code>if</code> check.</p>
+<p><strong>2. Using a non-unique timestamp alone as a pagination cursor.</strong> If two orders share the exact same <code>created_at</code> millisecond, <code>WHERE created_at &lt; $cursor</code> silently drops one row! Always use a deterministic <strong>composite tie-breaker cursor</strong> like <code>(created_at, id)</code>, encoded as opaque base64 JSON so clients never rely on internal column names.</p>
+<p><strong>3. Returning <code>200 OK</code> with <code>{ &quot;error&quot;: &quot;not found&quot; }</code> in the JSON body.</strong> Breaking HTTP status semantics destroys observability in API gateways, load balancers, retry SDKs, and synthetic monitors. Return accurate status codes (<code>400</code>, <code>401</code>, <code>403</code>, <code>404</code>, <code>409</code>, <code>422</code>, <code>429</code>) paired with standardized <strong>RFC 9457 Problem Details</strong> (<code>type</code>, <code>title</code>, <code>status</code>, <code>detail</code>) for consistent client error handling.</p>
+<p><strong>4. Bumping the major URL version (<code>/v2/</code>) for additive non-breaking changes.</strong> Adding a new optional JSON property to a response should remain backward compatible inside <code>/v1/</code>. Reserve major version bumps strictly for breaking contract changes—removing fields, renaming keys, changing value types, or altering core auth semantics—and communicate deprecations early via <code>Deprecation</code> and <code>Sunset</code> HTTP response headers.</p>
+<p><strong>5. Returning unbounded arrays with no maximum <code>limit</code> cap.</strong> Letting clients pass <code>?limit=100000</code> turns a normal list endpoint into an accidental denial-of-service vector that spikes RAM and database CPU. Always clamp requested page sizes server-side (for example, default <code>25</code>, hard max <code>100</code>).</p>
+<h2>Comparison: Naive REST Endpoint vs. Production-Grade API Contract</h2>
+<table>
+<thead>
+<tr>
+<th>Concern</th>
+<th>Naive Pattern</th>
+<th>Production Pattern</th>
+<th>Reliability Impact</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Retry on timeout</td>
+<td>Blind <code>POST</code> execution</td>
+<td><code>Idempotency-Key</code> + unique DB lock</td>
+<td>Eliminates duplicate charges &amp; orders</td>
+</tr>
+<tr>
+<td>Deep pagination</td>
+<td><code>OFFSET</code> + <code>LIMIT</code></td>
+<td>Composite <code>(created_at, id)</code> cursor</td>
+<td>Constant index lookup speed, no skipped rows</td>
+</tr>
+<tr>
+<td>Error format</td>
+<td>Custom ad-hoc JSON + <code>200 OK</code></td>
+<td>Proper HTTP status + RFC 9457 Problem Details</td>
+<td>Predictable client retries &amp; monitoring</td>
+</tr>
+<tr>
+<td>Contract evolution</td>
+<td>Frequent <code>/v2</code> churn or breaking edits</td>
+<td>Additive changes + <code>Sunset</code> header</td>
+<td>Smooth upgrades for mobile &amp; external clients</td>
+</tr>
+<tr>
+<td>Response sizing</td>
+<td>Unbounded full list dump</td>
+<td>Clamped <code>limit</code> (max <code>100</code>)</td>
+<td>Protects server memory &amp; database p99</td>
+</tr>
+</tbody></table>
+<h2>Designing APIs That Age Gracefully</h2>
+<p>Treat every public API response as a long-lived contract: keep resource nouns plural and consistent (<code>/v1/orders</code>, <code>/v1/orders/{id}/items</code>), design cursors to be opaque strings so you can swap internal indexing strategies later without breaking clients, and enforce rate limits with explicit <code>Retry-After</code> headers on <code>429 Too Many Requests</code> responses. When clients know <em>exactly</em> when it is safe to retry, how to page stably through live datasets, and how to parse errors uniformly, support tickets drop sharply across every integration.</p>
+<h2>Explore API Architecture &amp; Distributed Contracts Hands-On</h2>
+<p>To dive into interactive REST resource modeling, idempotency replay flows, rate-limiting algorithms (token bucket vs. sliding window), cursor pagination mechanics, and OpenAPI schema design, visit the <strong><a href="https://api.edxpro.in">API Architecture Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should <code>GET</code>, <code>PUT</code>, and <code>DELETE</code> require an <code>Idempotency-Key</code> header?</strong>
+No. By HTTP specification, <code>GET</code>, <code>PUT</code> (full replacement), and <code>DELETE</code> are already naturally idempotent—repeating them produces the same server state. <code>Idempotency-Key</code> is primarily needed for non-idempotent <code>POST</code> (and occasionally <code>PATCH</code>) operations with side effects like payments, transfers, or order creation.</p>
+<p><strong>How do I return a &quot;has more pages&quot; signal with cursor pagination?</strong>
+Fetch <code>limit + 1</code> rows from the database! If you receive <code>limit + 1</code> rows, return only the first <code>limit</code> items, set <code>hasMore: true</code>, and encode the last returned item as <code>nextCursor</code>—avoiding an expensive <code>SELECT COUNT(*)</code> query on huge tables.</p>
+<p><strong>Should I put API versions in the URL path (<code>/v1/</code>) or HTTP headers?</strong>
+URL path versioning (<code>/v1/...</code>) is the most widely adopted default because it is immediately visible in logs, browser address bars, CDN caching rules, and OpenAPI documentation—making debugging dramatically simpler for both internal and third-party developers.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#api-design</span><span class="tag">#rest</span><span class="tag">#idempotency</span><span class="tag">#pagination</span><span class="tag">#backend</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice API Design hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://api.edxpro.in">Open API Design Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/docker/docker-networking-compose-healthchecks/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown</h2>
+              <p>Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/playwright/playwright-auth-storage-state-sharding/">
+            <div>
+              <span class="pill">Playwright</span>
+              <h2>Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer</h2>
+              <p>Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/rag/rag-chunking-evaluation-faithfulness/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Chunking Strategies &amp; Evaluation Metrics: Recall, Faithfulness &amp; Drift</h2>
+              <p>Fix hallucinated RAG answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring Recall@k and Faithfulness automatically.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

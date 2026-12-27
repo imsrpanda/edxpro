@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer | edxpro.in Blog</title>
+  <meta name="description" content="Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer." />
+  <meta name="keywords" content="playwright, e2e-testing, qa, cicd, automation" />
+  <link rel="canonical" href="https://edxpro.in/blog/playwright/playwright-auth-storage-state-sharding/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer" />
+  <meta property="og:description" content="Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer." />
+  <meta property="og:url" content="https://edxpro.in/blog/playwright/playwright-auth-storage-state-sharding/" />
+  <meta property="article:published_time" content="2026-12-27" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer" />
+  <meta name="twitter:description" content="Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Playwright at Scale: Auth storageState Reuse, Parallel Sharding & Trace Viewer","description":"Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer.","datePublished":"2026-12-27","dateModified":"2026-12-27","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/playwright/playwright-auth-storage-state-sharding/","keywords":"playwright, e2e-testing, qa, cicd, automation"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Playwright
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Playwright</span>
+        <h1>Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer</h1>
+        <div class="meta">
+          <time datetime="2026-12-27">2026-12-27</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Log In Once, Test Independently, Debug Without Reruns</h2>
+<p>As a Playwright test suite grows from 10 smoke tests to 200+ end-to-end specs, two bottlenecks hit almost every team simultaneously: <strong>repeated UI logins waste minutes on every run</strong>, and <strong>debugging rare CI-only failures becomes miserable guesswork</strong> when you only have a static screenshot.</p>
+<p>Production Playwright suites stay fast and trustworthy through three built-in capabilities:</p>
+<ol>
+<li><strong>Authentication setup projects + <code>storageState</code></strong> perform the login flow <em>once</em> before tests begin, save cookies and <code>localStorage</code> tokens to <code>.auth/user.json</code>, and inject that authenticated session into every parallel browser context in milliseconds.</li>
+<li><strong>Parallel sharding (<code>--shard=1/4</code>)</strong> splits your spec files evenly across multiple CI runners simultaneously while keeping every test completely isolated in its own fresh <code>BrowserContext</code>.</li>
+<li><strong>Trace Viewer (<code>trace: &#39;on-first-retry&#39;</code>)</strong> records DOM snapshots, network requests, console errors, and action timelines automatically whenever a CI test fails—letting you scrub backward through the exact millisecond a flake happened locally without trying to reproduce it ten times.</li>
+</ol>
+<h2>A Realistic Production Scenario: The 28-Minute Login-Heavy E2E Pipeline</h2>
+<p>Consider a SaaS team with 180 Playwright specs running inside one GitHub Actions job. Every single spec opened the <code>/login</code> page, typed credentials, waited for the OAuth redirect, and dismissed the onboarding banner—burning nearly <strong>8 seconds of login overhead per test</strong> (over 20 minutes of pure duplicate work) on every single pull request!</p>
+<p>Worse, when one checkout spec flaked randomly twice a week on CI, engineers spent hours re-running the entire workflow hoping to catch it again because the default static PNG screenshot showed only the final empty error page.</p>
+<p>Introducing a single <strong><code>auth.setup.ts</code></strong> project saving <code>storageState</code>, sharding the suite into <strong>4 parallel GitHub Actions runners</strong>, and turning on <strong><code>trace: &#39;on-first-retry&#39;</code></strong> cut total PR E2E wall-clock time from <strong>28 minutes down to under 4 minutes</strong>—and turned every CI failure into an interactive one-click time-travel trace.</p>
+<h2>Before and After: Logging In Per Test vs. Shared <code>storageState</code> + Trace Config</h2>
+<p>Notice how declaring a dedicated <code>setup</code> project in <code>playwright.config.ts</code> keeps tests clean, parallel, and completely free of duplicated login boilerplate.</p>
+<pre><code class="language-ts">// Before: every spec wastes seconds logging in via the UI
+test(&#39;updates billing address&#39;, async ({ page }) =&gt; {
+  await page.goto(&#39;/login&#39;);
+  await page.getByLabel(&#39;Email&#39;).fill(&#39;qa@example.com&#39;);
+  await page.getByLabel(&#39;Password&#39;).fill(process.env.QA_PASS!);
+  await page.getByRole(&#39;button&#39;, { name: &#39;Sign in&#39; }).click();
+  // Actual test finally starts here...
+});
+
+// After: playwright.config.ts runs auth.setup.ts ONCE &amp; records CI traces
+import { defineConfig, devices } from &#39;@playwright/test&#39;;
+
+export default defineConfig({
+  fullyParallel: true,
+  retries: process.env.CI ? 2 : 0,
+  use: {
+    trace: &#39;on-first-retry&#39;,   // Zero overhead on passing tests!
+    screenshot: &#39;only-on-failure&#39;,
+  },
+  projects: [
+    { name: &#39;setup&#39;, testMatch: /.*\.setup\.ts/ },
+    {
+      name: &#39;chromium&#39;,
+      dependencies: [&#39;setup&#39;],
+      use: {
+        ...devices[&#39;Desktop Chrome&#39;],
+        storageState: &#39;.auth/user.json&#39;,
+      },
+    },
+  ],
+});
+</code></pre>
+<p>Inside <code>auth.setup.ts</code>, perform the login once (or even faster, seed via Playwright&#39;s <code>request</code> API fixture!) and call <code>await page.context().storageState({ path: &#39;.auth/user.json&#39; })</code>. Every parallel spec in the <code>chromium</code> project starts already signed in inside an isolated context—and remember to add <code>.auth/</code> to <code>.gitignore</code> so session tokens never get committed to git!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Committing <code>.auth/*.json</code> session files to version control.</strong> Saved <code>storageState</code> files contain live session cookies and JWTs. Always add <code>.auth/</code> to <code>.gitignore</code> and generate fresh state during each CI run (or rotate test credentials cleanly via GitHub Secrets).</p>
+<p><strong>2. Sharing one single mutable account across destructive parallel tests.</strong> If Test A changes the account&#39;s password, signs out, or deletes all projects while Test B runs concurrently under the exact same <code>storageState</code>, parallel runs collide immediately! Reserve shared <code>storageState</code> strictly for read-safe or isolated-record tests, and create unique data per worker (or per-worker accounts using <code>testInfo.parallelIndex</code>).</p>
+<p><strong>3. Recording <code>trace: &#39;on&#39;</code> unconditionally in CI.</strong> Storing full DOM/network trace archives for 200 passing tests wastes gigabytes of CI artifact storage and slows runner uploads. Setting <strong><code>trace: &#39;on-first-retry&#39;</code></strong> keeps passing runs blazingly fast while guaranteeing rich forensic traces for every genuine failure or flake.</p>
+<p><strong>4. Using <code>page.waitForTimeout()</code> instead of web-first assertions inside setup.</strong> Even inside <code>auth.setup.ts</code>, wait explicitly for a reliable post-login UI marker (such as <code>await expect(page.getByRole(&#39;heading&#39;, { name: &#39;Dashboard&#39; })).toBeVisible()</code>) <em>before</em> saving <code>storageState</code>—otherwise you risk saving an empty cookie jar before the login redirect finishes!</p>
+<p><strong>5. Forgetting to merge blob reports across shards.</strong> When running <code>--shard=1/4</code> through <code>4/4</code> on four CI jobs, switch each shard&#39;s reporter to <code>blob</code> and run <code>npx playwright merge-reports --reporter html ./all-blob-reports</code> in a final fan-in job to inspect one unified HTML report with every failure and trace link together.</p>
+<h2>Comparison: Unoptimized Suite vs. Sharded Production Playwright Setup</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Single Serial Run</th>
+<th>Setup + Sharding + Traces</th>
+<th>Measurable Benefit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Authentication</td>
+<td>UI login inside every test</td>
+<td>One <code>auth.setup.ts</code> + <code>storageState</code></td>
+<td>Saves minutes on every PR run</td>
+</tr>
+<tr>
+<td>CI execution speed</td>
+<td>1 runner sequentially</td>
+<td><code>--shard=1/4</code> across 4 parallel jobs</td>
+<td>Up to 4× faster feedback loop</td>
+</tr>
+<tr>
+<td>Failure debugging</td>
+<td>Static final PNG screenshot</td>
+<td><code>trace: &#39;on-first-retry&#39;</code> time-travel</td>
+<td>Exact DOM, network &amp; console replay</td>
+</tr>
+<tr>
+<td>Multi-shard reporting</td>
+<td>4 separate scattered logs</td>
+<td><code>blob</code> + <code>merge-reports</code> HTML</td>
+<td>Single unified failure dashboard</td>
+</tr>
+<tr>
+<td>Test isolation</td>
+<td>Shared mutable state races</td>
+<td>Fresh <code>BrowserContext</code> + worker data</td>
+<td>Dramatically fewer CI-only flakes</td>
+</tr>
+</tbody></table>
+<h2>Structuring Multi-Role Auth Cleanly</h2>
+<p>Most real applications have multiple roles—for example, <code>admin</code>, <code>editor</code>, and <code>viewer</code>. Simply save separate files (<code>.auth/admin.json</code>, <code>.auth/viewer.json</code>) inside <code>auth.setup.ts</code> and override <code>test.use({ storageState: &#39;.auth/admin.json&#39; })</code> at the top of spec files that verify RBAC permissions. That lets one fast suite validate both normal user workflows <em>and</em> unauthorized <code>403</code> boundaries concurrently without ever repeating slow login forms.</p>
+<h2>Master Playwright Automation &amp; Debugging Hands-On</h2>
+<p>To explore interactive locator hierarchies, auto-waiting mechanics, API seeding fixtures, Trace Viewer anatomy, and CI sharding blueprints, visit the <strong><a href="https://playwright.edxpro.in">Playwright Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should <code>auth.setup.ts</code> log in via the UI or via a REST API?</strong>
+If your app supports a clean auth endpoint, logging in via Playwright&#39;s <code>request</code> fixture and saving <code>storageState</code> is fastest and immune to UI animation timing. Keep <em>one</em> dedicated UI spec testing the actual <code>/login</code> form separately so login regressions are still caught.</p>
+<p><strong>Does <code>storageState</code> preserve <code>localStorage</code> as well as cookies?</strong>
+Yes. Playwright captures cookies, origins, and <code>localStorage</code> entries automatically into the JSON file, restoring both cookie-based sessions and SPA JWT tokens on the first <code>page.goto()</code>.</p>
+<p><strong>How do I open a Playwright trace zip downloaded from CI?</strong>
+Run <code>npx playwright show-trace path/to/trace.zip</code> locally, or drag and drop the zip file straight into <code>trace.playwright.dev</code> (runs completely client-side in your browser with zero uploads).</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#playwright</span><span class="tag">#e2e-testing</span><span class="tag">#qa</span><span class="tag">#cicd</span><span class="tag">#automation</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Playwright hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://playwright.edxpro.in">Open Playwright Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/docker/docker-networking-compose-healthchecks/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown</h2>
+              <p>Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/rag/rag-chunking-evaluation-faithfulness/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Chunking Strategies &amp; Evaluation Metrics: Recall, Faithfulness &amp; Drift</h2>
+              <p>Fix hallucinated RAG answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring Recall@k and Faithfulness automatically.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/react/react-usememo-usecallback-rerender-profiling/">
+            <div>
+              <span class="pill">React</span>
+              <h2>React Re-Render Performance: When useMemo &amp; useCallback Actually Help</h2>
+              <p>Stop blindly wrapping every function in useCallback. Learn when React re-renders actually hurt performance, how React Profiler pinpoints bottlenecks, and smarter composition fixes.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 7 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

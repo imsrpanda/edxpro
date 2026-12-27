@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown | edxpro.in Blog</title>
+  <meta name="description" content="Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling." />
+  <meta name="keywords" content="docker, docker-compose, devops, containers, production" />
+  <link rel="canonical" href="https://edxpro.in/blog/docker/docker-networking-compose-healthchecks/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown" />
+  <meta property="og:description" content="Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling." />
+  <meta property="og:url" content="https://edxpro.in/blog/docker/docker-networking-compose-healthchecks/" />
+  <meta property="article:published_time" content="2026-12-27" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown" />
+  <meta name="twitter:description" content="Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Docker Compose Production Patterns: Healthchecks, Networks & Graceful Shutdown","description":"Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling.","datePublished":"2026-12-27","dateModified":"2026-12-27","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/docker/docker-networking-compose-healthchecks/","keywords":"docker, docker-compose, devops, containers, production"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Docker
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Docker</span>
+        <h1>Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown</h1>
+        <div class="meta">
+          <time datetime="2026-12-27">2026-12-27</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: <code>depends_on</code> Waits for Process Start, Not Readiness</h2>
+<p>Most teams learn Docker Compose with a quick <code>depends_on: [postgres]</code> block and assume their API container will start only after PostgreSQL is ready to accept SQL queries. In reality, bare <code>depends_on</code> guarantees only that <strong>the container process was spawned</strong>—not that the database finished initializing schemas, binding TCP port <code>5432</code>, or accepting authenticated connections.</p>
+<p>Production-ready Compose stacks rely on three fundamental guarantees:</p>
+<ol>
+<li><strong>Explicit readiness via <code>healthcheck</code> + <code>condition: service_healthy</code></strong> so dependent APIs and workers wait until databases and caches actually answer real probes.</li>
+<li><strong>Least-privilege networking &amp; security</strong> by separating public-facing reverse proxies from internal database networks (<code>internal: true</code>) and running app containers as non-root users with read-only filesystems where feasible.</li>
+<li><strong>Graceful shutdown (<code>SIGTERM</code> + <code>init: true</code>)</strong> so container restarts drain active HTTP requests and database transactions cleanly within <code>stop_grace_period</code> instead of killing in-flight work abruptly with <code>SIGKILL</code> after 10 seconds.</li>
+</ol>
+<h2>A Realistic Production Scenario: Boot Crash Loops &amp; 10-Second Deploys</h2>
+<p>Consider a multi-service staging and small-production Compose deployment running an Express/Node API, PostgreSQL 16, and Redis. Every time the stack booted from cold volumes, the API container crashed twice with <code>ECONNREFUSED 172.18.0.2:5432</code> before PostgreSQL finished its initial <code>initdb</code> pass—leaving alerting channels noisy on every single deployment.</p>
+<p>On top of that, every deploy paused for exactly <strong>10 seconds</strong> before returning <code>502 Bad Gateway</code> errors to active requests. Why? The Dockerfile used shell-form <code>CMD npm start</code>, causing <code>/bin/sh</code> to sit at <strong>PID 1</strong> and swallow <code>SIGTERM</code> signals instead of forwarding them to the Node.js process—forcing Docker to wait out its default 10-second timeout and forcibly <code>SIGKILL</code> the container mid-request.</p>
+<p>Adding real <code>healthcheck</code> probes, switching <code>CMD</code> to exec form (<code>[&quot;node&quot;, &quot;dist/server.js&quot;]</code>) with <code>init: true</code>, and isolating PostgreSQL on an internal Docker network stopped boot crashes completely and dropped deploy restarts under one second with zero dropped requests.</p>
+<h2>Before and After: Naive Compose YAML vs. Resilient Production Stack</h2>
+<p>Notice how <code>service_healthy</code>, isolated <code>internal: true</code> networks, <code>init: true</code>, and <code>stop_grace_period</code> eliminate race conditions and hard kills cleanly.</p>
+<pre><code class="language-yaml"># Before: boot race conditions, exposed DB port &amp; no healthchecks
+services:
+  api:
+    build: .
+    depends_on:
+      - db            # Starts API before Postgres accepts connections!
+    ports: [&quot;3000:3000&quot;]
+  db:
+    image: postgres:16-alpine
+    ports: [&quot;5432:5432&quot;] # Accidentally exposed to the whole host network!
+
+# After: healthchecks, internal network isolation, PID 1 init &amp; graceful stop
+services:
+  api:
+    build: .
+    init: true
+    stop_grace_period: 20s
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports: [&quot;127.0.0.1:3000:3000&quot;]
+    networks: [frontend, backend]
+
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: [&quot;CMD-SHELL&quot;, &quot;pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}&quot;]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 10s
+    networks: [backend]
+
+networks:
+  frontend:
+  backend:
+    internal: true    # Database has zero direct outbound/public exposure!
+
+volumes:
+  pgdata:
+</code></pre>
+<p>Notice also <strong><code>127.0.0.1:3000:3000</code></strong> instead of bare <code>&quot;3000:3000&quot;</code>. Binding Docker published ports explicitly to loopback prevents Docker&#39;s <code>iptables</code> rules from bypassing your host firewall (<code>ufw</code>) and exposing internal APIs directly to the public internet!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Using shell-form <code>CMD node server.js</code> instead of exec-form <code>CMD [&quot;node&quot;, &quot;server.js&quot;]</code>.</strong> Shell form wraps your app inside <code>/bin/sh -c</code>, which rarely forwards <code>SIGTERM</code> cleanly. Always use JSON exec form and enable <code>init: true</code> (tini) in Compose so zombie child processes are reaped and shutdown signals arrive immediately.</p>
+<p><strong>2. Forgetting Docker bypasses <code>ufw</code> by default on <code>&quot;PORT:PORT&quot;</code>.</strong> Publishing <code>&quot;5432:5432&quot;</code> on a cloud VM exposes PostgreSQL directly to public scanners even if <code>ufw</code> denies port 5432! Keep databases unmapped inside an <code>internal: true</code> network and bind reverse-proxied app ports to <code>127.0.0.1</code>.</p>
+<p><strong>3. Skipping <code>start_period</code> on slow-booting healthchecks.</strong> JVM services or fresh database containers may need 15–30 seconds to warm up. Without <code>start_period</code>, early healthcheck failures burn through your <code>retries</code> count and falsely mark the container <code>unhealthy</code> before it finishes booting.</p>
+<p><strong>4. Writing unrotated unbounded container JSON logs.</strong> Docker&#39;s default <code>json-file</code> logging driver keeps growing forever unless configured otherwise, silently filling your root disk. Always configure a log cap (<code>logging: { driver: json-file, options: { max-size: &quot;10m&quot;, max-file: &quot;3&quot; } }</code>) on every long-running service.</p>
+<p><strong>5. Hardcoding secrets inside <code>docker-compose.yml</code> checked into git.</strong> Keep environment-specific credentials inside untracked <code>.env</code> files or Docker <code>secrets:</code> mounts—and commit only a sanitized <code>.env.example</code> template so teammates know which variables are required.</p>
+<h2>Comparison: Basic Dev Compose vs. Production-Hardened Compose</h2>
+<table>
+<thead>
+<tr>
+<th>Area</th>
+<th>Basic Dev Setup</th>
+<th>Production-Hardened Setup</th>
+<th>Operational Benefit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Startup order</td>
+<td>Bare <code>depends_on</code></td>
+<td><code>condition: service_healthy</code></td>
+<td>Zero cold-boot DB connection crashes</td>
+</tr>
+<tr>
+<td>DB exposure</td>
+<td><code>ports: [&quot;5432:5432&quot;]</code></td>
+<td>No host port + <code>internal: true</code></td>
+<td>Blocks public port scans &amp; bypasses</td>
+</tr>
+<tr>
+<td>Shutdown signal</td>
+<td>Shell <code>CMD</code> (10s <code>SIGKILL</code>)</td>
+<td>Exec <code>CMD</code> + <code>init: true</code></td>
+<td>Drains live requests cleanly in &lt;1s</td>
+</tr>
+<tr>
+<td>Disk safety</td>
+<td>Default unbounded logs</td>
+<td><code>max-size: 10m</code>, <code>max-file: 3</code></td>
+<td>Prevents surprise root-disk outages</td>
+</tr>
+<tr>
+<td>Debugging</td>
+<td>Guessing why app hung</td>
+<td><code>docker compose ps</code> + health log</td>
+<td>Shows exact failing probe instantly</td>
+</tr>
+</tbody></table>
+<h2>Debugging Unhealthy Containers in Seconds</h2>
+<p>Whenever a dependent service refuses to start because its upstream reports <code>unhealthy</code>, skip guessing and inspect the exact last five probe results directly from Docker with <code>docker inspect --format=&#39;{{json .State.Health}}&#39; &lt;container&gt; | jq</code>. That single command prints the precise exit code, stdout, and stderr returned by your healthcheck probe—revealing typos like a wrong database name or missing <code>curl</code>/<code>wget</code> binary in minimal Alpine images immediately.</p>
+<h2>Master Docker &amp; Container Runtime Internals Hands-On</h2>
+<p>To explore interactive Linux namespaces, cgroups resource limits, overlayfs layer caching, bridge/internal networking diagrams, and multi-stage Dockerfile builds, visit the <strong><a href="https://docker.edxpro.in">Docker Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should I use <code>curl</code> or <code>wget</code> inside Alpine healthchecks?</strong>
+Minimal Alpine or distroless images often omit <code>curl</code> to stay tiny. Use native CLI tools already bundled (like <code>pg_isready</code> for Postgres or <code>redis-cli ping</code> for Redis), or run a tiny built-in Node/Python HTTP check so you don&#39;t bloat production images just for health probes.</p>
+<p><strong>What does <code>stop_grace_period</code> control during deploys?</strong>
+It tells Docker how many seconds to wait after sending <code>SIGTERM</code> before escalating to <code>SIGKILL</code>. Setting it slightly higher than your server&#39;s request-drain timeout (for example, <code>20s</code>) ensures active uploads and database writes finish cleanly on rollout.</p>
+<p><strong>Does <code>restart: unless-stopped</code> protect against an unhealthy running container?</strong>
+No. Docker&#39;s restart policy triggers only when the container <em>exits</em>, not when its healthcheck fails while still alive. Orchestrators like Kubernetes or Docker Swarm act on health probes automatically; on standalone Compose, pair healthchecks with external uptime monitoring or lightweight watchdog tools.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#docker</span><span class="tag">#docker-compose</span><span class="tag">#devops</span><span class="tag">#containers</span><span class="tag">#production</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Docker hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://docker.edxpro.in">Open Docker Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/playwright/playwright-auth-storage-state-sharding/">
+            <div>
+              <span class="pill">Playwright</span>
+              <h2>Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer</h2>
+              <p>Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/rag/rag-chunking-evaluation-faithfulness/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Chunking Strategies &amp; Evaluation Metrics: Recall, Faithfulness &amp; Drift</h2>
+              <p>Fix hallucinated RAG answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring Recall@k and Faithfulness automatically.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/react/react-usememo-usecallback-rerender-profiling/">
+            <div>
+              <span class="pill">React</span>
+              <h2>React Re-Render Performance: When useMemo &amp; useCallback Actually Help</h2>
+              <p>Stop blindly wrapping every function in useCallback. Learn when React re-renders actually hurt performance, how React Profiler pinpoints bottlenecks, and smarter composition fixes.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 7 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

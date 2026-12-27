@@ -145,7 +145,7 @@
   </nav>
   <main class="container">
     <section class="hero">
-      <span class="pill">23 Articles Published</span>
+      <span class="pill">28 Articles Published</span>
       <h1>Engineering Blog</h1>
       <p>Zero-fluff guides, architecture deep dives, and production lessons across Frontend, Backend, DevOps, AI Agents, and QA Automation.</p>
     </section>
@@ -153,11 +153,51 @@
     <section class="controls" aria-label="Filter articles">
       <input id="blog-search" class="search" type="search" placeholder="Search articles, tags, or topics..." />
       <button class="filter-btn active" type="button" data-filter="all">All</button>
-      <button class="filter-btn" type="button" data-filter="dotnet">.NET</button><button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="angular">Angular</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="azure">Azure</button><button class="filter-btn" type="button" data-filter="cicd">CI/CD</button><button class="filter-btn" type="button" data-filter="css">CSS</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="html">HTML</button><button class="filter-btn" type="button" data-filter="java">Java</button><button class="filter-btn" type="button" data-filter="javascript">JavaScript</button><button class="filter-btn" type="button" data-filter="linux">Linux</button><button class="filter-btn" type="button" data-filter="llm">LLM</button><button class="filter-btn" type="button" data-filter="nodejs">Node.js</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="postgresql">PostgreSQL</button><button class="filter-btn" type="button" data-filter="python">Python</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button><button class="filter-btn" type="button" data-filter="typescript">TypeScript</button><button class="filter-btn" type="button" data-filter="vue">Vue</button>
+      <button class="filter-btn" type="button" data-filter="dotnet">.NET</button><button class="filter-btn" type="button" data-filter="agents">Agents</button><button class="filter-btn" type="button" data-filter="angular">Angular</button><button class="filter-btn" type="button" data-filter="api">API Design</button><button class="filter-btn" type="button" data-filter="apitest">API Testing</button><button class="filter-btn" type="button" data-filter="azure">Azure</button><button class="filter-btn" type="button" data-filter="cicd">CI/CD</button><button class="filter-btn" type="button" data-filter="css">CSS</button><button class="filter-btn" type="button" data-filter="cucumber">Cucumber</button><button class="filter-btn" type="button" data-filter="docker">Docker</button><button class="filter-btn" type="button" data-filter="html">HTML</button><button class="filter-btn" type="button" data-filter="java">Java</button><button class="filter-btn" type="button" data-filter="javascript">JavaScript</button><button class="filter-btn" type="button" data-filter="linux">Linux</button><button class="filter-btn" type="button" data-filter="llm">LLM</button><button class="filter-btn" type="button" data-filter="nodejs">Node.js</button><button class="filter-btn" type="button" data-filter="playwright">Playwright</button><button class="filter-btn" type="button" data-filter="postgresql">PostgreSQL</button><button class="filter-btn" type="button" data-filter="python">Python</button><button class="filter-btn" type="button" data-filter="rag">RAG</button><button class="filter-btn" type="button" data-filter="react">React</button><button class="filter-btn" type="button" data-filter="selenium">Selenium</button><button class="filter-btn" type="button" data-filter="typescript">TypeScript</button><button class="filter-btn" type="button" data-filter="vue">Vue</button>
     </section>
 
     <section id="blog-grid" class="grid" aria-label="Article list">
       
+      <a class="card" data-category="docker" data-search="docker compose production patterns: healthchecks, networks &amp; graceful shutdown stop containers crashing on boot races and hanging during deploys. master docker compose healthchecks, isolated internal networks, non-root users, and sigterm handling. docker docker docker-compose devops containers production" href="/blog/docker/docker-networking-compose-healthchecks/">
+        <div>
+          <span class="pill">Docker</span>
+          <h2>Docker Compose Production Patterns: Healthchecks, Networks &amp; Graceful Shutdown</h2>
+          <p>Stop containers crashing on boot races and hanging during deploys. Master Docker Compose healthchecks, isolated internal networks, non-root users, and SIGTERM handling.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+      </a>
+      <a class="card" data-category="playwright" data-search="playwright at scale: auth storagestate reuse, parallel sharding &amp; trace viewer cut playwright e2e ci times by 70% by reusing authenticated storagestate, sharding suites across parallel github actions runners, and debugging flakes with trace viewer. playwright playwright e2e-testing qa cicd automation" href="/blog/playwright/playwright-auth-storage-state-sharding/">
+        <div>
+          <span class="pill">Playwright</span>
+          <h2>Playwright at Scale: Auth storageState Reuse, Parallel Sharding &amp; Trace Viewer</h2>
+          <p>Cut Playwright E2E CI times by 70% by reusing authenticated storageState, sharding suites across parallel GitHub Actions runners, and debugging flakes with Trace Viewer.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+      </a>
+      <a class="card" data-category="rag" data-search="rag chunking strategies &amp; evaluation metrics: recall, faithfulness &amp; drift fix hallucinated rag answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring recall@k and faithfulness automatically. rag rag chunking evaluation llm ai-engineering" href="/blog/rag/rag-chunking-evaluation-faithfulness/">
+        <div>
+          <span class="pill">RAG</span>
+          <h2>RAG Chunking Strategies &amp; Evaluation Metrics: Recall, Faithfulness &amp; Drift</h2>
+          <p>Fix hallucinated RAG answers by choosing smarter recursive/semantic chunking, preserving document metadata headers, and measuring Recall@k and Faithfulness automatically.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+      </a>
+      <a class="card" data-category="react" data-search="react re-render performance: when usememo &amp; usecallback actually help stop blindly wrapping every function in usecallback. learn when react re-renders actually hurt performance, how react profiler pinpoints bottlenecks, and smarter composition fixes. react react performance usememo usecallback frontend" href="/blog/react/react-usememo-usecallback-rerender-profiling/">
+        <div>
+          <span class="pill">React</span>
+          <h2>React Re-Render Performance: When useMemo &amp; useCallback Actually Help</h2>
+          <p>Stop blindly wrapping every function in useCallback. Learn when React re-renders actually hurt performance, how React Profiler pinpoints bottlenecks, and smarter composition fixes.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 7 min read</div>
+      </a>
+      <a class="card" data-category="api" data-search="rest api design patterns: idempotency keys, cursor pagination &amp; versioning design resilient production rest apis that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients. api design api-design rest idempotency pagination backend" href="/blog/api/rest-api-idempotency-pagination-versioning/">
+        <div>
+          <span class="pill">API Design</span>
+          <h2>REST API Design Patterns: Idempotency Keys, Cursor Pagination &amp; Versioning</h2>
+          <p>Design resilient production REST APIs that survive network retries with idempotency keys, scale smoothly with cursor pagination, and evolve safely without breaking clients.</p>
+        </div>
+        <div style="font-size:0.78rem;color:#94a3b8">2026-12-27 &middot; 8 min read</div>
+      </a>
       <a class="card" data-category="dotnet" data-search=".net dependency injection lifetimes: avoiding captive dependencies in production understand asp.net core singleton, scoped, and transient di lifetimes, eliminate captive dbcontext bugs, and build clean minimal apis in modern .net. .net dotnet csharp dependency-injection backend aspnet" href="/blog/dotnet/dotnet-minimal-apis-di-lifetimes/">
         <div>
           <span class="pill">.NET</span>
