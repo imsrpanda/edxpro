@@ -1,5 +1,95 @@
 [
   {
+    "slug": "mcp-tool-calling-security-sandboxes",
+    "categorySlug": "agents",
+    "title": "MCP Tool Calling & Agent Security: Sandboxes, Least Privilege & HITL",
+    "category": "Agents",
+    "date": "2026-12-28",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Defend production AI agents and MCP tool servers against prompt injection using the Lethal Trifecta model, read-only Docker sandboxes, and Human-in-the-Loop gates.",
+    "subdomainUrl": "https://agents.edxpro.in",
+    "tags": [
+      "agents",
+      "mcp",
+      "security",
+      "ai-engineering",
+      "sandboxing"
+    ]
+  },
+  {
+    "slug": "nodejs-streams-backpressure-memory",
+    "categorySlug": "nodejs",
+    "title": "Node.js Streams & Backpressure: Processing Huge Files Without OOM Crashes",
+    "category": "Node.js",
+    "date": "2026-12-28",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Process multi-gigabyte CSVs, uploads, and HTTP exports in constant memory using Node.js streams, pipeline(), async iteration, and proper backpressure handling.",
+    "subdomainUrl": "https://node.edxpro.in",
+    "tags": [
+      "nodejs",
+      "streams",
+      "backpressure",
+      "performance",
+      "backend"
+    ]
+  },
+  {
+    "slug": "postgresql-transactions-isolation-deadlocks",
+    "categorySlug": "postgresql",
+    "title": "PostgreSQL Transactions, Isolation Levels & Preventing Deadlocks in Production",
+    "category": "PostgreSQL",
+    "date": "2026-12-28",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level.",
+    "subdomainUrl": "https://psql.edxpro.in",
+    "tags": [
+      "postgresql",
+      "transactions",
+      "deadlocks",
+      "database",
+      "backend"
+    ]
+  },
+  {
+    "slug": "selenium-grid-4-docker-parallel",
+    "categorySlug": "selenium",
+    "title": "Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes",
+    "category": "Selenium",
+    "date": "2026-12-28",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging.",
+    "subdomainUrl": "https://selenium.edxpro.in",
+    "tags": [
+      "selenium",
+      "selenium-grid",
+      "docker",
+      "qa",
+      "automation"
+    ]
+  },
+  {
+    "slug": "typescript-generics-satisfies-infer",
+    "categorySlug": "typescript",
+    "title": "TypeScript satisfies, const Type Parameters & infer: Practical Patterns",
+    "category": "TypeScript",
+    "date": "2026-12-28",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Stop losing literal autocomplete with wide type annotations. Learn when to use TypeScript's satisfies operator, const generics, and clean infer helpers in real apps.",
+    "subdomainUrl": "https://ts.edxpro.in",
+    "tags": [
+      "typescript",
+      "satisfies",
+      "generics",
+      "infer",
+      "frontend"
+    ]
+  },
+  {
     "slug": "docker-networking-compose-healthchecks",
     "categorySlug": "docker",
     "title": "Docker Compose Production Patterns: Healthchecks, Networks & Graceful Shutdown",

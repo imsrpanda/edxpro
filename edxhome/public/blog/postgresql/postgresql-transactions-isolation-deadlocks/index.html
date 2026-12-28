@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostgreSQL Transactions, Isolation Levels &amp; Preventing Deadlocks in Production | edxpro.in Blog</title>
+  <meta name="description" content="Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level." />
+  <meta name="keywords" content="postgresql, transactions, deadlocks, database, backend" />
+  <link rel="canonical" href="https://edxpro.in/blog/postgresql/postgresql-transactions-isolation-deadlocks/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="PostgreSQL Transactions, Isolation Levels &amp; Preventing Deadlocks in Production" />
+  <meta property="og:description" content="Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level." />
+  <meta property="og:url" content="https://edxpro.in/blog/postgresql/postgresql-transactions-isolation-deadlocks/" />
+  <meta property="article:published_time" content="2026-12-28" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PostgreSQL Transactions, Isolation Levels &amp; Preventing Deadlocks in Production" />
+  <meta name="twitter:description" content="Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PostgreSQL Transactions, Isolation Levels & Preventing Deadlocks in Production","description":"Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level.","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/postgresql/postgresql-transactions-isolation-deadlocks/","keywords":"postgresql, transactions, deadlocks, database, backend"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / PostgreSQL
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">PostgreSQL</span>
+        <h1>PostgreSQL Transactions, Isolation Levels &amp; Preventing Deadlocks in Production</h1>
+        <div class="meta">
+          <time datetime="2026-12-28">2026-12-28</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: <code>READ COMMITTED</code> Does Not Protect Read-Then-Write</h2>
+<p>PostgreSQL defaults every transaction to <strong><code>READ COMMITTED</code></strong> isolation. Most engineers assume <em>&quot;putting my queries inside <code>BEGIN ... COMMIT</code> makes them atomic and race-free.&quot;</em> It does—for <em>visibility</em> of individual statements—<strong>not</strong> against concurrent transactions reading the same value and racing to write based on it!</p>
+<p>Consider two concurrent requests executing inside separate <code>BEGIN ... COMMIT</code> blocks against a wallet row holding <code>balance = 100</code>. Both run <code>SELECT balance FROM wallets WHERE id = 1</code> and both read <code>100</code>. Both pass the application check <code>if (balance &gt;= 80)</code>. Then both run <code>UPDATE wallets SET balance = balance - 80</code>—leaving the wallet at <strong><code>-60</code></strong>, a classic <strong>lost update / write skew</strong> race condition!</p>
+<p>Understanding PostgreSQL&#39;s isolation and locking toolkit fixes this cleanly without slowing your entire database down:</p>
+<ul>
+<li><strong><code>SELECT ... FOR UPDATE</code></strong> acquires an explicit row-level lock during the read so a second concurrent transaction waits until the first commits or rolls back.</li>
+<li><strong>Atomic conditional <code>UPDATE</code></strong> (<code>WHERE id = $1 AND balance &gt;= $2</code>) skips separate round-trips and lets PostgreSQL serialize the row update in one single statement.</li>
+<li><strong>Consistent lock ordering</strong> prevents <strong><code>40P01</code> deadlocks</strong> when two transactions lock multiple rows (such as transferring money between Account A and Account B simultaneously in opposite directions).</li>
+</ul>
+<h2>A Realistic Production Scenario: Opposite Transfers Triggering <code>40P01</code> Deadlocks</h2>
+<p>Consider a fintech ledger endpoint moving funds between two user wallets (<code>from_id</code> -&gt; <code>to_id</code>). Initially, the transaction simply ran <code>SELECT ... FOR UPDATE</code> on <code>from_id</code>, then <code>SELECT ... FOR UPDATE</code> on <code>to_id</code>.</p>
+<p>Under normal traffic it worked smoothly. During a busy promotion, User A sent funds to User B at the <em>exact</em> same millisecond User B sent funds to User A. Transaction 1 locked Wallet A and waited for Wallet B; Transaction 2 locked Wallet B and waited for Wallet A. Neither could ever finish, forcing PostgreSQL&#39;s deadlock detector to abort one transaction after <code>deadlock_timeout</code> (1 second default) with error <strong><code>40P01: deadlock detected</code></strong>.</p>
+<p>Sorting the two wallet IDs in ascending order (<code>first = min(from, to)</code>, <code>second = max(from, to)</code>) <em>before</em> acquiring row locks broke the circular wait mathematically—completely eliminating transfer deadlocks under heavy load!</p>
+<h2>Before and After: Deadlock-Prone Transfer vs. Ordered Locks &amp; Atomic Debit</h2>
+<p>Notice how locking IDs in deterministic ascending order makes circular waits impossible even under massive concurrency.</p>
+<pre><code class="language-sql">-- Before: unsafe race condition OR unordered locks causing 40P01 deadlocks
+BEGIN;
+SELECT balance FROM wallets WHERE id = $1 FOR UPDATE; -- Lock order depends on caller!
+SELECT balance FROM wallets WHERE id = $2 FOR UPDATE;
+UPDATE wallets SET balance = balance - $3 WHERE id = $1;
+UPDATE wallets SET balance = balance + $3 WHERE id = $2;
+COMMIT;
+
+-- After: lock both rows in deterministic ASC id order + atomic balance check
+BEGIN;
+SELECT id
+FROM wallets
+WHERE id IN ($1, $2)
+ORDER BY id ASC
+FOR UPDATE;
+
+-- Enforce invariant directly in SQL (plus CHECK (balance &gt;= 0) on the table!)
+UPDATE wallets
+SET balance = balance - $3
+WHERE id = $1 AND balance &gt;= $3
+RETURNING balance;
+
+UPDATE wallets
+SET balance = balance + $3
+WHERE id = $2;
+COMMIT;
+</code></pre>
+<p>Even better: add a database-level <strong><code>CHECK (balance &gt;= 0)</code></strong> constraint as your final safety net. Application code evolves over years; a PostgreSQL <code>CHECK</code> constraint guarantees your invariant holds even if a future script or migration forgets a <code>WHERE</code> clause.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Holding transactions open while calling slow external HTTP APIs.</strong> Never call Stripe, SendGrid, or an LLM inside an open <code>BEGIN ... COMMIT</code> block! While waiting 2 seconds for an external API response, row locks stay held, other workers stall, and <code>autovacuum</code> cannot clean up dead tuples. Commit local state first (using an <strong>outbox table</strong>), then perform external HTTP calls outside the transaction.</p>
+<p><strong>2. Using <code>SERIALIZABLE</code> isolation without client retry logic.</strong> Under <code>REPEATABLE READ</code> or <code>SERIALIZABLE</code>, PostgreSQL protects against write skew by aborting conflicting transactions with SQLSTATE <strong><code>40001</code> (<code>serialization_failure</code>)</strong>. Those errors are <em>expected</em> behavior—your application must wrap the transaction inside a small bounded retry loop with jittered backoff.</p>
+<p><strong>3. Skipping <code>lock_timeout</code> on schema migrations and busy tables.</strong> A bare <code>ALTER TABLE</code> waiting behind a long-running query queues <em>every</em> subsequent <code>SELECT</code> behind it, causing an instant cascading outage across your API. Set <code>SET lock_timeout = &#39;3s&#39;;</code> before running production migrations so they fail fast safely instead of freezing traffic.</p>
+<p><strong>4. Checking balances in Python/JS instead of atomic SQL updates.</strong> Whenever an update depends purely on one row&#39;s current value (decrementing inventory, incrementing a view counter, reserving a coupon), prefer a single atomic <code>UPDATE ... WHERE stock &gt;= qty RETURNING stock</code> over a multi-step <code>SELECT</code> -&gt; compute -&gt; <code>UPDATE</code>.</p>
+<p><strong>5. Inspecting deadlocks blindly instead of checking <code>pg_locks</code> and server logs.</strong> PostgreSQL automatically logs the exact two conflicting queries, PIDs, and lock targets whenever a <code>40P01</code> deadlock occurs. For live stuck transactions, query <code>pg_stat_activity</code> joined with <code>pg_blocking_pids(pid)</code> to spot which idle session is blocking the pile-up immediately.</p>
+<h2>Comparison: PostgreSQL Isolation Levels &amp; Locking Strategies</h2>
+<table>
+<thead>
+<tr>
+<th>Strategy</th>
+<th>Prevents Lost Updates?</th>
+<th>Prevents Write Skew?</th>
+<th>Retry Needed?</th>
+<th>Best Production Use Case</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>READ COMMITTED</code> (bare)</td>
+<td>No (read-then-write races)</td>
+<td>No</td>
+<td>No</td>
+<td>Simple reads &amp; single atomic updates</td>
+</tr>
+<tr>
+<td><code>READ COMMITTED</code> + <code>FOR UPDATE</code></td>
+<td>Yes</td>
+<td>Partial (explicit rows)</td>
+<td>Only on <code>40P01</code></td>
+<td>Inventory, wallets, ordered transfers</td>
+</tr>
+<tr>
+<td><code>REPEATABLE READ</code></td>
+<td>Yes (<code>40001</code> error)</td>
+<td>No</td>
+<td>Yes (<code>40001</code>)</td>
+<td>Consistent multi-query snapshots &amp; reports</td>
+</tr>
+<tr>
+<td><code>SERIALIZABLE</code></td>
+<td>Yes</td>
+<td>Yes</td>
+<td>Yes (<code>40001</code>)</td>
+<td>Strict complex invariants across multiple tables</td>
+</tr>
+</tbody></table>
+<h2>Designing Low-Contention Production Transactions</h2>
+<p>Keep transactions as short and predictable as possible: validate input payloads <em>before</em> <code>BEGIN</code>, lock rows in deterministic primary-key order when touching multiple rows, never mix slow external network I/O inside a transaction block, and always enforce a <code>statement_timeout</code> plus <code>idle_in_transaction_session_timeout</code> at the application role level. Those four habits keep p99 latency flat even when traffic spikes sharply during peak checkouts.</p>
+<h2>Explore PostgreSQL MVCC, Locks &amp; Internals Hands-On</h2>
+<p>To dive into interactive transaction isolation anomalies (dirty reads, non-repeatable reads, phantom reads, write skew), row-lock queues, MVCC snapshots, and <code>EXPLAIN (ANALYZE, BUFFERS)</code> query plans, visit the <strong><a href="https://psql.edxpro.in">PostgreSQL Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should I switch my entire PostgreSQL database to <code>SERIALIZABLE</code> isolation?</strong>
+Usually no. <code>SERIALIZABLE</code> guarantees the strictest correctness but forces your application to handle <code>40001</code> serialization retries and can add contention overhead on hot tables. Most systems run cleanly on <code>READ COMMITTED</code> paired with explicit atomic <code>UPDATE</code>s, unique constraints, and <code>SELECT ... FOR UPDATE</code> strictly on contested workflows.</p>
+<p><strong>What is the difference between <code>FOR UPDATE</code> and <code>FOR NO KEY UPDATE</code>?</strong>
+<code>FOR UPDATE</code> acquires a stronger row lock that also blocks foreign-key checks referencing that row. PostgreSQL&#39;s regular <code>UPDATE</code> (when not changing indexed key columns) automatically uses <code>FOR NO KEY UPDATE</code> to reduce unnecessary blocking on child table inserts.</p>
+<p><strong>Can <code>SELECT ... FOR UPDATE SKIP LOCKED</code> replace a simple job queue?</strong>
+Yes—for lightweight PostgreSQL-backed task queues, <code>SKIP LOCKED</code> lets multiple workers concurrently claim distinct pending rows without blocking each other or duplicating jobs.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#postgresql</span><span class="tag">#transactions</span><span class="tag">#deadlocks</span><span class="tag">#database</span><span class="tag">#backend</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice PostgreSQL hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://psql.edxpro.in">Open PostgreSQL Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/agents/mcp-tool-calling-security-sandboxes/">
+            <div>
+              <span class="pill">Agents</span>
+              <h2>MCP Tool Calling &amp; Agent Security: Sandboxes, Least Privilege &amp; HITL</h2>
+              <p>Defend production AI agents and MCP tool servers against prompt injection using the Lethal Trifecta model, read-only Docker sandboxes, and Human-in-the-Loop gates.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/nodejs/nodejs-streams-backpressure-memory/">
+            <div>
+              <span class="pill">Node.js</span>
+              <h2>Node.js Streams &amp; Backpressure: Processing Huge Files Without OOM Crashes</h2>
+              <p>Process multi-gigabyte CSVs, uploads, and HTTP exports in constant memory using Node.js streams, pipeline(), async iteration, and proper backpressure handling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/selenium/selenium-grid-4-docker-parallel/">
+            <div>
+              <span class="pill">Selenium</span>
+              <h2>Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes</h2>
+              <p>Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

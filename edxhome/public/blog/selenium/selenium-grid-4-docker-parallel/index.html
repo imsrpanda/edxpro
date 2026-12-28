@@ -1,0 +1,331 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes | edxpro.in Blog</title>
+  <meta name="description" content="Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging." />
+  <meta name="keywords" content="selenium, selenium-grid, docker, qa, automation" />
+  <link rel="canonical" href="https://edxpro.in/blog/selenium/selenium-grid-4-docker-parallel/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes" />
+  <meta property="og:description" content="Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging." />
+  <meta property="og:url" content="https://edxpro.in/blog/selenium/selenium-grid-4-docker-parallel/" />
+  <meta property="article:published_time" content="2026-12-28" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes" />
+  <meta name="twitter:description" content="Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes","description":"Run fast, parallel Chrome, Firefox, and Edge suites locally and in CI using Dockerized Selenium Grid 4, ThreadLocal WebDriver isolation, shm_size tuning, and VNC debugging.","datePublished":"2026-12-28","dateModified":"2026-12-28","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/selenium/selenium-grid-4-docker-parallel/","keywords":"selenium, selenium-grid, docker, qa, automation"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Selenium
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Selenium</span>
+        <h1>Selenium Grid 4 With Docker: Parallel Cross-Browser Testing Without Flakes</h1>
+        <div class="meta">
+          <time datetime="2026-12-28">2026-12-28</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Hub Routes Requests, Nodes Run Isolated Browsers</h2>
+<p>Running 150 Selenium tests sequentially against one local Chrome window can easily eat 30+ minutes per pull request. <strong>Selenium Grid 4</strong> solves that by distributing test sessions concurrently across multiple headless or headed browser containers—turning a half-hour regression run into a fast four-minute parallel build.</p>
+<p>Under the hood, Selenium Grid 4 replaces the legacy Hub architecture with cleanly separated components: the <strong>Router</strong> (public entry point), <strong>Distributor</strong> (matches capabilities to free nodes), <strong>Session Map</strong> (tracks active session IDs), <strong>Event Bus</strong>, and individual <strong>Nodes</strong> (Chrome, Firefox, Edge). In standalone Docker Compose deployments, the <code>selenium/hub</code> image bundles the coordination services neatly so you only wire browser node containers onto the same Docker network.</p>
+<p>The golden rule of parallel Selenium execution is <strong>complete session isolation</strong>: every parallel test thread <em>must</em> own its own dedicated <code>RemoteWebDriver</code> instance via <strong><code>ThreadLocal&lt;WebDriver&gt;</code></strong> (or per-worker fixture in pytest/TestNG), never a shared <code>static WebDriver driver</code> field!</p>
+<h2>A Realistic Production Scenario: Random Chrome Crashes Inside Docker CI</h2>
+<p>Consider a QA automation team that moved their TestNG + Selenium 4 suite into Dockerized Selenium Grid 4 running four Chrome nodes in parallel on GitHub Actions. Overnight, two frustrating issues appeared: tests randomly crashed mid-flight with <strong><code>session deleted because of page crash</code></strong>, and parallel runs occasionally leaked cookies or clicked elements inside another test&#39;s browser window!</p>
+<p>Checking container settings revealed the exact causes in minutes. First, Docker allocates only <strong>64 MB of <code>/dev/shm</code> shared memory</strong> per container by default—far too tiny for modern Chromium tabs rendering heavy single-page apps, triggering instant tab crashes! Second, one base test class still stored <code>protected static WebDriver driver;</code> instead of a thread-safe <code>ThreadLocal&lt;WebDriver&gt;</code>, letting parallel threads overwrite each other&#39;s active browser handle.</p>
+<p>Adding <strong><code>shm_size: 2gb</code></strong> to every browser node in <code>docker-compose.yml</code> and wrapping driver lifecycle cleanly in <code>ThreadLocal&lt;WebDriver&gt;</code> eliminated both tab crashes and cross-thread collisions permanently.</p>
+<h2>Before and After: Shared Static Driver vs. <code>shm_size: 2gb</code> Grid + <code>ThreadLocal</code></h2>
+<p>Notice how pairing Docker resource hygiene with thread-safe driver storage keeps parallel suites fast and deterministic.</p>
+<pre><code class="language-yaml"># docker-compose.yml — Selenium Grid 4 Hub + Chrome &amp; Firefox Nodes
+services:
+  selenium-hub:
+    image: selenium/hub:4.27.0
+    ports: [&quot;127.0.0.1:4444:4444&quot;]
+
+  chrome:
+    image: selenium/node-chrome:4.27.0
+    shm_size: 2gb                     # Prevents Chromium tab crashes!
+    depends_on: [selenium-hub]
+    environment:
+      - SE_EVENT_BUS_HOST=selenium-hub
+      - SE_EVENT_BUS_PUBLISH_PORT=4442
+      - SE_EVENT_BUS_SUBSCRIBE_PORT=4443
+      - SE_NODE_MAX_SESSIONS=2
+      - SE_NODE_OVERRIDE_MAX_SESSIONS=true
+</code></pre>
+<pre><code class="language-java">// Before: static WebDriver breaks instantly under parallel threads!
+// protected static WebDriver driver;
+
+// After: thread-safe RemoteWebDriver isolation per test thread
+public final class DriverManager {
+    private static final ThreadLocal&lt;WebDriver&gt; DRIVER = new ThreadLocal&lt;&gt;();
+
+    public static void set(WebDriver driver) { DRIVER.set(driver); }
+    public static WebDriver get() { return DRIVER.get(); }
+
+    public static void quit() {
+        WebDriver driver = DRIVER.get();
+        if (driver != null) {
+            driver.quit();
+            DRIVER.remove(); // Prevents ThreadLocal memory leaks in thread pools!
+        }
+    }
+}
+</code></pre>
+<p>Always call <strong><code>DRIVER.remove()</code></strong> right after <code>driver.quit()</code> inside your <code>@AfterMethod</code> / teardown hook! Test runners reuse worker threads across classes, so forgetting <code>.remove()</code> keeps closed driver references pinned in heap memory.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Leaving Docker&#39;s default 64 MB <code>/dev/shm</code> on Chrome nodes.</strong> Symptoms include <code>Tab crashed</code>, <code>WebDriverException: unknown error: session deleted because of page crash</code>, or blank white screenshots. Set <code>shm_size: 2gb</code> on every Chrome/Edge node (or pass <code>--disable-dev-shm-usage</code> when running in constrained CI environments where mounting larger shm isn&#39;t allowed).</p>
+<p><strong>2. Over-subscribing <code>SE_NODE_MAX_SESSIONS</code> beyond available CPU/RAM.</strong> Packing 8 concurrent Chrome sessions onto a 2-vCPU CI runner causes massive CPU throttling, slow rendering, and false wait timeouts across every test. Size sessions conservatively (roughly 1–1.5 CPU cores and 1–1.5 GB RAM per active browser session).</p>
+<p><strong>3. Debugging blind when a containerized test fails.</strong> Selenium Grid 4 Docker nodes expose live <strong>noVNC</strong> viewing on port <code>7900</code> (with default read-only preview or password protection)—letting you watch tests execute live inside a browser window when diagnosing tricky layout or overlay issues locally, without installing ChromeDriver manually.</p>
+<p><strong>4. Using unpinned <code>:latest</code> Grid Docker tags.</strong> Pinning exact Selenium Hub and Node versions (like <code>4.27.0</code>) ensures the browser version, driver binary, and Grid protocol always match identically across laptops and CI—preventing surprise Monday-morning build breaks after an upstream image release.</p>
+<p><strong>5. Hardcoding <code>localhost:4444</code> inside tests that need to reach your app server.</strong> Remember that the browser <em>inside the Docker container</em> sees <code>localhost</code> as the container itself, <strong>not</strong> your host machine! Address your app under test by its Docker Compose service name (for example, <code>http://web:3000</code>) on the shared Docker network.</p>
+<h2>Comparison: Local Single Browser vs. Dockerized Selenium Grid 4</h2>
+<table>
+<thead>
+<tr>
+<th>Dimension</th>
+<th>Local Sequential Run</th>
+<th>Dockerized Selenium Grid 4</th>
+<th>Practical Advantage</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Execution speed</td>
+<td>1 test at a time</td>
+<td>N parallel sessions across nodes</td>
+<td>Cuts CI feedback dramatically</td>
+</tr>
+<tr>
+<td>Cross-browser matrix</td>
+<td>Manual local browser installs</td>
+<td>Chrome, Firefox, Edge containers</td>
+<td>Consistent versions everywhere</td>
+</tr>
+<tr>
+<td>Flake / crash defense</td>
+<td>Host RAM contention</td>
+<td>Explicit <code>shm_size: 2gb</code> &amp; pinned tags</td>
+<td>Eliminates random Chromium crashes</td>
+</tr>
+<tr>
+<td>State isolation</td>
+<td>Risk of shared <code>static</code> driver</td>
+<td><code>ThreadLocal&lt;WebDriver&gt;</code> + <code>.remove()</code></td>
+<td>Safe parallel cookie/session isolation</td>
+</tr>
+<tr>
+<td>Live debugging</td>
+<td>Interrupts your desktop focus</td>
+<td>Optional noVNC stream + video</td>
+<td>Inspect headless runs effortlessly</td>
+</tr>
+</tbody></table>
+<h2>Scaling Up With Cloud Grids or Dynamic Docker</h2>
+<p>For smaller teams, a simple <code>docker-compose.yml</code> running 2–4 pinned browser nodes inside GitHub Actions provides excellent speed at zero extra vendor cost. Once your matrix expands to real iOS Safari devices, macOS desktop browsers, or 20+ concurrent shards, you only swap the <code>RemoteWebDriver</code> hub URL and capabilities to point at a managed cloud grid (like BrowserStack or Sauce Labs)—keeping your Page Objects, waits, and test assertions 100% untouched.</p>
+<h2>Master Selenium 4 &amp; Grid Architecture Hands-On</h2>
+<p>To explore interactive Grid 4 Router/Distributor/Session Map diagrams, locator strategies, <code>FluentWait</code> tuning, BiDi network interception, and thread-safe framework blueprints, visit the <strong><a href="https://selenium.edxpro.in">Selenium Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Do I still need to download <code>chromedriver</code> manually with Selenium 4?</strong>
+No. For local runs, <strong>Selenium Manager</strong> automatically downloads and caches the exact matching driver binary for your browser. For Dockerized Grid 4 runs, each <code>selenium/node-*</code> image already ships with matching browser and driver binaries preinstalled.</p>
+<p><strong>Should I use <code>--disable-dev-shm-usage</code> or <code>shm_size: 2gb</code>?</strong>
+Prefer <strong><code>shm_size: 2gb</code></strong> whenever your host/orchestrator permits it because keeping shared memory in RAM is fastest. Use <code>--disable-dev-shm-usage</code> as a reliable fallback in restricted Kubernetes or CI environments where <code>/dev/shm</code> cannot be resized.</p>
+<p><strong>How do I prevent parallel tests from colliding on shared test accounts?</strong>
+Give every parallel test unique test data (UUID-prefixed emails/records seeded via REST API) or assign one dedicated test account per worker index so concurrent sessions never mutate the same rows simultaneously.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#selenium</span><span class="tag">#selenium-grid</span><span class="tag">#docker</span><span class="tag">#qa</span><span class="tag">#automation</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Selenium hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://selenium.edxpro.in">Open Selenium Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/agents/mcp-tool-calling-security-sandboxes/">
+            <div>
+              <span class="pill">Agents</span>
+              <h2>MCP Tool Calling &amp; Agent Security: Sandboxes, Least Privilege &amp; HITL</h2>
+              <p>Defend production AI agents and MCP tool servers against prompt injection using the Lethal Trifecta model, read-only Docker sandboxes, and Human-in-the-Loop gates.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/nodejs/nodejs-streams-backpressure-memory/">
+            <div>
+              <span class="pill">Node.js</span>
+              <h2>Node.js Streams &amp; Backpressure: Processing Huge Files Without OOM Crashes</h2>
+              <p>Process multi-gigabyte CSVs, uploads, and HTTP exports in constant memory using Node.js streams, pipeline(), async iteration, and proper backpressure handling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/postgresql/postgresql-transactions-isolation-deadlocks/">
+            <div>
+              <span class="pill">PostgreSQL</span>
+              <h2>PostgreSQL Transactions, Isolation Levels &amp; Preventing Deadlocks in Production</h2>
+              <p>Stop race conditions, double-spent balances, and 40P01 deadlocks in PostgreSQL using SELECT ... FOR UPDATE, consistent lock ordering, and the right isolation level.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-28 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>
