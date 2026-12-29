@@ -1,5 +1,95 @@
 [
   {
+    "slug": "angular-zoneless-change-detection-onpush",
+    "categorySlug": "angular",
+    "title": "Angular Change Detection: OnPush, Zoneless Apps & Performance Debugging",
+    "category": "Angular",
+    "date": "2026-12-29",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Stop unnecessary full-tree template checks in Angular. Master ChangeDetectionStrategy.OnPush, Signals-driven zoneless change detection, and DevTools profiling.",
+    "subdomainUrl": "https://angular.edxpro.in",
+    "tags": [
+      "angular",
+      "change-detection",
+      "performance",
+      "signals",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "api-load-testing-k6-p95-p99",
+    "categorySlug": "apitest",
+    "title": "API Load Testing With k6: VUs, Thresholds & Diagnosing p95/p99 Latency",
+    "category": "API Testing",
+    "date": "2026-12-29",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Run realistic API load, spike, and soak tests with k6 using stages, SLA thresholds, p95/p99 percentiles, and clean CI performance gates.",
+    "subdomainUrl": "https://apitest.edxpro.in",
+    "tags": [
+      "api-testing",
+      "k6",
+      "performance",
+      "load-testing",
+      "qa"
+    ]
+  },
+  {
+    "slug": "java-gc-g1-vs-zgc-tuning",
+    "categorySlug": "java",
+    "title": "Java Garbage Collection Explained: G1GC vs. ZGC Pause Times & Tuning",
+    "category": "Java",
+    "date": "2026-12-29",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Stop blindly copying legacy JVM GC flags. Learn how G1GC and generational ZGC manage heap memory, trade throughput for sub-millisecond pauses, and diagnose leaks cleanly.",
+    "subdomainUrl": "https://java.edxpro.in",
+    "tags": [
+      "java",
+      "jvm",
+      "garbage-collection",
+      "performance",
+      "backend"
+    ]
+  },
+  {
+    "slug": "llm-kv-cache-prompt-caching-cost",
+    "categorySlug": "llm",
+    "title": "LLM KV Cache & Prompt Caching: Cutting Latency and Token Costs by 70%",
+    "category": "LLM",
+    "date": "2026-12-29",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Understand how Transformer KV caching works during prefill and decode, and structure system prompts to hit 80%+ prompt cache hit rates across LLM APIs.",
+    "subdomainUrl": "https://llm.edxpro.in",
+    "tags": [
+      "llm",
+      "prompt-caching",
+      "kv-cache",
+      "performance",
+      "ai-engineering"
+    ]
+  },
+  {
+    "slug": "cucumber-parallel-execution-picocontainer",
+    "categorySlug": "cucumber",
+    "title": "Parallel Cucumber BDD Execution: Safe State Sharing With DI & Zero Flakes",
+    "category": "Cucumber",
+    "date": "2026-12-29",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Run Cucumber BDD scenarios safely in parallel using Dependency Injection (PicoContainer or Playwright World), thread-safe WebDriver cleanup, and rerun quarantine workflows.",
+    "subdomainUrl": "https://cucumber.edxpro.in",
+    "tags": [
+      "cucumber",
+      "bdd",
+      "testing",
+      "qa",
+      "automation"
+    ]
+  },
+  {
     "slug": "mcp-tool-calling-security-sandboxes",
     "categorySlug": "agents",
     "title": "MCP Tool Calling & Agent Security: Sandboxes, Least Privilege & HITL",
