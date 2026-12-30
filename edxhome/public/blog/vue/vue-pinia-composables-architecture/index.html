@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vue 3 Architecture: Composables, Pinia Stores &amp; Preventing Memory Leaks | edxpro.in Blog</title>
+  <meta name="description" content="Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely." />
+  <meta name="keywords" content="vue, vue3, pinia, composables, frontend" />
+  <link rel="canonical" href="https://edxpro.in/blog/vue/vue-pinia-composables-architecture/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Vue 3 Architecture: Composables, Pinia Stores &amp; Preventing Memory Leaks" />
+  <meta property="og:description" content="Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely." />
+  <meta property="og:url" content="https://edxpro.in/blog/vue/vue-pinia-composables-architecture/" />
+  <meta property="article:published_time" content="2026-12-30" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Vue 3 Architecture: Composables, Pinia Stores &amp; Preventing Memory Leaks" />
+  <meta name="twitter:description" content="Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Vue 3 Architecture: Composables, Pinia Stores & Preventing Memory Leaks","description":"Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely.","datePublished":"2026-12-30","dateModified":"2026-12-30","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/vue/vue-pinia-composables-architecture/","keywords":"vue, vue3, pinia, composables, frontend"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Vue
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Vue</span>
+        <h1>Vue 3 Architecture: Composables, Pinia Stores &amp; Preventing Memory Leaks</h1>
+        <div class="meta">
+          <time datetime="2026-12-30">2026-12-30</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Scope State to the Narrowest Useful Boundary</h2>
+<p>When teams move from small Vue prototypes to large production applications, the biggest source of messy bugs is putting state in the wrong layer: either cramming <em>everything</em> into one giant global Pinia store, or copy-pasting the same <code>onMounted</code>/<code>window.addEventListener</code> logic across twelve unrelated components.</p>
+<p>Clean Vue 3 architecture follows three clear tiers from narrowest to widest:</p>
+<ol>
+<li><strong>Local component state (<code>ref</code> / <code>computed</code> inside <code>&lt;script setup&gt;</code>):</strong> Form inputs, dropdown open toggles, and UI flags used only by one component.</li>
+<li><strong>Composables (<code>useXxx()</code> functions):</strong> Reusable stateful <em>logic</em>—like <code>useDebounce</code>, <code>useWindowWidth</code>, or <code>useFetchUsers</code>—where <strong>every caller gets its own independent reactive state</strong> and automatic teardown via <code>onScopeDispose</code> / <code>onUnmounted</code>.</li>
+<li><strong>Pinia Setup Stores (<code>defineStore(&#39;id&#39;, () =&gt; ...)</code>):</strong> True <strong>singleton shared state</strong> needed across unrelated routes or persistent across navigation—like the logged-in user session, shopping cart, theme preference, or live notification inbox.</li>
+</ol>
+<h2>A Realistic Production Scenario: The Leaked Global Resize Listener</h2>
+<p>Consider an enterprise analytics app built with Vue 3 and Pinia. Multiple dashboard widgets imported a helper composable <code>useChartResize()</code> that registered <code>window.addEventListener(&#39;resize&#39;, recalculate)</code> inside <code>onMounted()</code>. Initially, the author forgot <code>onUnmounted(() =&gt; window.removeEventListener(...))</code>—and separately shoved temporary search-filter strings for every route into a single <code>useAppStore</code> Pinia store.</p>
+<p>Two issues built up quietly over weeks: first, navigating between dashboard tabs left <strong>dozens of orphaned resize listeners</strong> stacked in memory, slowing every browser window resize to a crawl! Second, returning to the Orders page showed stale search terms left over from an earlier customer lookup because global Pinia state never reset on route exit.</p>
+<p>Moving page-local filters back into scoped composables, encapsulating cleanup cleanly inside <code>useEventListener</code> (<code>onScopeDispose</code>), and reserving Pinia strictly for cross-route session/cart state eliminated both memory leaks and stale-filter bugs simultaneously.</p>
+<h2>Before and After: Leaky Helper &amp; Over-Global Store vs. Clean Composable</h2>
+<p>Notice how encapsulating both setup <em>and</em> teardown inside one composable guarantees zero leaked listeners wherever it is reused.</p>
+<pre><code class="language-ts">// Before: leaks a new window listener on every mount if caller forgets cleanup!
+export function useViewportWidthBad() {
+  const width = ref(window.innerWidth);
+  window.addEventListener(&#39;resize&#39;, () =&gt; {
+    width.value = window.innerWidth; // Never removed on unmount!
+  });
+  return width;
+}
+
+// After: self-cleaning composable + focused Pinia Setup Store for global auth
+import { ref, computed, onScopeDispose } from &#39;vue&#39;;
+import { defineStore } from &#39;pinia&#39;;
+
+export function useViewportWidth() {
+  const width = ref(window.innerWidth);
+  const onResize = () =&gt; { width.value = window.innerWidth; };
+
+  window.addEventListener(&#39;resize&#39;, onResize, { passive: true });
+  onScopeDispose(() =&gt; window.removeEventListener(&#39;resize&#39;, onResize));
+
+  return width;
+}
+
+export const useAuthStore = defineStore(&#39;auth&#39;, () =&gt; {
+  const user = ref&lt;{ id: string; role: string } | null&gt;(null);
+  const isAdmin = computed(() =&gt; user.value?.role === &#39;admin&#39;);
+
+  function clearSession() {
+    user.value = null;
+  }
+
+  return { user, isAdmin, clearSession };
+});
+</code></pre>
+<p>Notice <strong><code>onScopeDispose()</code></strong> instead of <code>onUnmounted()</code>! Why? Because <code>onScopeDispose()</code> works everywhere—inside normal Vue components, <em>and</em> inside Pinia stores or standalone <code>effectScope()</code> blocks—making your composables truly portable with zero warnings!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Destructuring Pinia state without <code>storeToRefs()</code>.</strong> Writing <code>const { user, isAdmin } = useAuthStore();</code> silently breaks reactivity for state and getters (just like destructuring <code>reactive()</code>). Always wrap state/getters with <strong><code>storeToRefs(store)</code></strong>, while destructuring actions directly: <code>const { clearSession } = useAuthStore();</code>.</p>
+<p><strong>2. Using Pinia for strictly route-local UI state.</strong> Putting modal visibility or temporary table filters inside a global Pinia store forces manual reset logic on every route change. Keep ephemeral UI state inside local <code>&lt;script setup&gt;</code> or a fresh composable call so Vue discards it automatically when the route unmounts.</p>
+<p><strong>3. Creating async composables that ignore race conditions.</strong> If a <code>useSearch(query)</code> composable fires <code>fetch()</code> inside <code>watch(query)</code> without an <code>AbortController</code>, fast typing lets older slower responses overwrite newer results. Register <code>onCleanup(() =&gt; controller.abort())</code> right inside <code>watch()</code> so superseded requests cancel automatically!</p>
+<p><strong>4. Calling <code>useAuthStore()</code> outside Setup or before Pinia initializes.</strong> Calling a store at module top-level (<code>const auth = useAuthStore();</code> outside a function) throws <em>&quot;getActivePinia() was called but there was no active Pinia.&quot;</em> Always invoke stores <em>inside</em> <code>setup()</code>, actions, navigation guards, or composable functions.</p>
+<p><strong>5. Forgetting to clear intervals, WebSockets, or <code>AbortController</code>s on logout/unmount.</strong> Any timer (<code>setInterval</code>) or streaming subscription created inside a composable should always register its teardown right next to its setup line so leaks are visually obvious during PR reviews.</p>
+<h2>Comparison: Local State vs. Composable vs. Pinia Setup Store</h2>
+<table>
+<thead>
+<tr>
+<th>Tier</th>
+<th>State Lifetime</th>
+<th>Shared Across Routes?</th>
+<th>Best Use Case</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Local <code>ref()</code> / <code>computed()</code></td>
+<td>Single component mount</td>
+<td>No</td>
+<td>Form fields, modals, toggle flags</td>
+</tr>
+<tr>
+<td>Composable (<code>useXxx()</code>)</td>
+<td>Caller component / scope</td>
+<td>No (fresh state per call)</td>
+<td>Reusable logic: debounce, resize, fetch</td>
+</tr>
+<tr>
+<td>Pinia Setup Store</td>
+<td>App session lifetime</td>
+<td><strong>Yes (singleton)</strong></td>
+<td>Auth user, cart, theme, notifications</td>
+</tr>
+</tbody></table>
+<h2>Organizing Large Vue 3 Projects by Feature</h2>
+<p>Rather than dumping 60 unrelated files into giant <code>composables/</code> and <code>stores/</code> folders, group code by <strong>business domain</strong> (<code>features/billing/</code>, <code>features/catalog/</code>, <code>features/auth/</code>), keeping each feature&#39;s components, composables, API client, and Pinia store together. Put only truly generic primitives (<code>useEventListener</code>, <code>useDebounce</code>, <code>useViewportWidth</code>) in <code>shared/composables/</code>. That layout keeps changes localized during code reviews and makes deleting or refactoring old features painless.</p>
+<p>Finally, always build a small <strong>session-reset routine</strong> called on logout that resets every user-scoped Pinia store back to its clean initial state. On shared laptops or multi-account QA browsers, clearing cached notifications, workspace selections, and cart items on sign-out prevents the previous user&#39;s data from flashing briefly on screen during the next login—and makes end-to-end tests noticeably more deterministic.</p>
+<h2>Master Vue 3 Architecture &amp; Pinia Hands-On</h2>
+<p>To explore interactive Pinia store graphs, <code>effectScope()</code> cleanup flows, <code>ref</code> vs. <code>reactive</code> tracking demos, <code>&lt;script setup&gt;</code> patterns, and composable design labs, visit the <strong><a href="https://vue.edxpro.in">Vue Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should I use Pinia&#39;s Setup Store syntax or Option Store syntax?</strong>
+Both are fully supported and have identical DevTools inspection. Most Vue 3 teams prefer <strong>Setup Stores</strong> (<code>defineStore(&#39;id&#39;, () =&gt; { ... })</code>) because they use the exact same <code>ref</code>, <code>computed</code>, and composable patterns already used inside <code>&lt;script setup&gt;</code> components.</p>
+<p><strong>Why does <code>watch(source, (val, old, onCleanup) =&gt; ...)</code> beat manual <code>let controller</code> flags?</strong>
+Vue automatically invokes <code>onCleanup()</code> right <em>before</em> the watcher re-runs or the component unmounts—guaranteeing stale <code>fetch()</code> calls abort cleanly without scattering <code>try/finally</code> tracking variables across your component.</p>
+<p><strong>Can one Pinia store call another Pinia store safely?</strong>
+Yes. Call the second store lazily <em>inside</em> an action or <code>computed()</code> getter rather than at the top level during circular imports, ensuring both stores stay cleanly decoupled and initialized.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#vue</span><span class="tag">#vue3</span><span class="tag">#pinia</span><span class="tag">#composables</span><span class="tag">#frontend</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Vue hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://vue.edxpro.in">Open Vue Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/css/css-container-queries-has-cascade-layers/">
+            <div>
+              <span class="pill">CSS</span>
+              <h2>CSS Container Queries, :has() &amp; Cascade Layers: Modern Architecture</h2>
+              <p>Build truly reusable responsive components using CSS @container queries, parent-aware :has() selectors, and @layer specificity control without !important hacks.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/linux/linux-networking-ss-curl-dns-debugging/">
+            <div>
+              <span class="pill">Linux</span>
+              <h2>Linux Networking Debugging: Diagnosing Ports, DNS, TLS &amp; Packet Drops</h2>
+              <p>Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/python/python-gil-free-threading-multiprocessing/">
+            <div>
+              <span class="pill">Python</span>
+              <h2>Python GIL, Free-Threading &amp; Multiprocessing: Scaling CPU Work Cleanly</h2>
+              <p>Understand why Python threads stall on CPU-bound code under the GIL, how Python 3.13+ free-threading changes the rules, and when to pick asyncio vs. ProcessPoolExecutor.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

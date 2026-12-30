@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://edxpro.in/blog/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://edxpro.in/blog/css/css-container-queries-has-cascade-layers/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/linux/linux-networking-ss-curl-dns-debugging/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/python/python-gil-free-threading-multiprocessing/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/vue/vue-pinia-composables-architecture/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/cicd/cicd-blue-green-canary-rollbacks/</loc><lastmod>2026-12-30</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/angular/angular-zoneless-change-detection-onpush/</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/apitest/api-load-testing-k6-p95-p99/</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/java/java-gc-g1-vs-zgc-tuning/</loc><lastmod>2026-12-29</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>

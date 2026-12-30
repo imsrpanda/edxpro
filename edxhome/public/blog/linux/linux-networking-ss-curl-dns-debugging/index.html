@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Linux Networking Debugging: Diagnosing Ports, DNS, TLS &amp; Packet Drops | edxpro.in Blog</title>
+  <meta name="description" content="Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing." />
+  <meta name="keywords" content="linux, networking, debugging, devops, troubleshooting" />
+  <link rel="canonical" href="https://edxpro.in/blog/linux/linux-networking-ss-curl-dns-debugging/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Linux Networking Debugging: Diagnosing Ports, DNS, TLS &amp; Packet Drops" />
+  <meta property="og:description" content="Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing." />
+  <meta property="og:url" content="https://edxpro.in/blog/linux/linux-networking-ss-curl-dns-debugging/" />
+  <meta property="article:published_time" content="2026-12-30" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Linux Networking Debugging: Diagnosing Ports, DNS, TLS &amp; Packet Drops" />
+  <meta name="twitter:description" content="Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Linux Networking Debugging: Diagnosing Ports, DNS, TLS & Packet Drops","description":"Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing.","datePublished":"2026-12-30","dateModified":"2026-12-30","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/linux/linux-networking-ss-curl-dns-debugging/","keywords":"linux, networking, debugging, devops, troubleshooting"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Linux
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Linux</span>
+        <h1>Linux Networking Debugging: Diagnosing Ports, DNS, TLS &amp; Packet Drops</h1>
+        <div class="meta">
+          <time datetime="2026-12-30">2026-12-30</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Debug Bottom-Up, Layer by Layer</h2>
+<p>When one microservice fails to reach another with <em>&quot;Connection refused&quot;</em>, <em>&quot;Connection timed out&quot;</em>, or <em>&quot;TLS handshake error&quot;</em>, randomly restarting containers or disabling firewalls wastes precious incident minutes. Every Linux networking failure lives cleanly inside one specific layer—and checking bottom-up isolates the exact fault in under a minute:</p>
+<ol>
+<li><strong>DNS resolution (<code>dig</code> / <code>resolvectl</code>):</strong> Does the hostname actually resolve to the right IP address?</li>
+<li><strong>Listening socket &amp; bind address (<code>ss -tulpn</code>):</strong> Is the target server genuinely listening on that port—and bound to <code>0.0.0.0</code> / the right interface instead of <code>127.0.0.1</code>?</li>
+<li><strong>Firewall / routing / reachability (<code>curl -v</code> / <code>nc -zv</code>):</strong> Can TCP packets actually reach the port, or are they <strong>actively rejected</strong> (<code>Connection refused</code> = nothing listening or RST) versus <strong>silently dropped</strong> (<code>Timed out</code> = firewall/security group/routing)?</li>
+<li><strong>TLS &amp; HTTP application layer (<code>openssl s_client</code> / <code>curl -i</code>):</strong> Is the certificate expired, mismatched on SNI/SAN, or returning an upstream <code>502</code>/<code>503</code>?</li>
+</ol>
+<h2>A Realistic Production Scenario: The Container Bound to <code>127.0.0.1</code></h2>
+<p>Consider an API gateway running on a Linux VM forwarding traffic to a newly deployed backend service listening on port <code>8080</code>. Health checks <em>inside</em> the service box returned <code>200 OK</code>—yet external requests from the gateway failed immediately with <strong><code>ECONNREFUSED</code></strong>.</p>
+<p>Instead of tearing down the firewall rules, the on-call engineer ran <strong><code>ss -tulpn | grep 8080</code></strong> and spotted the bug in two seconds flat: the backend was listening on <strong><code>127.0.0.1:8080</code></strong> (loopback only) rather than <strong><code>0.0.0.0:8080</code></strong> (or the private VPC interface IP). Because loopback accepts traffic <em>only</em> from inside the same host/container namespace, every cross-host connection hit a closed door! Switching the bind host to <code>0.0.0.0</code> resolved the outage instantly with zero firewall changes.</p>
+<h2>Before and After: Guessing With <code>ping</code> vs. Crisp Layer-by-Layer Triage</h2>
+<p>Note that <code>ping</code> (ICMP) is frequently blocked on cloud VMs even when HTTPS works fine. Use these four direct TCP/DNS/TLS tools instead:</p>
+<pre><code class="language-bash"># 1. Verify DNS resolution (IP + TTL + nameserver used)
+dig +short api.internal.example.com
+
+# 2. Confirm exact listening ports, bind IP (0.0.0.0 vs 127.0.0.1) &amp; owning PID
+ss -tulpn | grep -E &quot;(:80|:443|:8080)&quot;
+
+# 3. Inspect DNS + TCP connect + TLS handshake + HTTP headers step by step
+curl -svI --connect-timeout 3 https://api.internal.example.com/healthz
+
+# 4. Check TLS certificate expiry dates &amp; issuer chain directly
+echo | openssl s_client -servername api.internal.example.com \
+  -connect api.internal.example.com:443 2&gt;/dev/null | openssl x509 -noout -dates -subject
+</code></pre>
+<p>Notice the crucial clue <code>curl -svI</code> reveals immediately: if it hangs on <code>Trying 10.0.2.15:443...</code> and times out, suspect a <strong>firewall, security group, or missing route</strong>. If it returns <code>Connection refused</code> instantaneously, the packet <em>arrived</em> at the host, meaning <strong>no process is listening on that IP/port</strong>!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Using deprecated <code>netstat</code> when <code>ss</code> is faster and installed everywhere.</strong> Modern Linux distributions replace <code>netstat</code> with <strong><code>ss</code></strong> (from <code>iproute2</code>), which reads socket tables directly from kernel netlink sockets with far better speed on busy servers handling tens of thousands of connections.</p>
+<p><strong>2. Confusing <code>Connection refused</code> with <code>Connection timed out</code>.</strong></p>
+<ul>
+<li><strong><code>Refused</code> (instant):</strong> Network path works! Check <code>ss -tulpn</code> on the target host—either the process crashed or it bound to <code>127.0.0.1</code>.</li>
+<li><strong><code>Timed out</code> (hangs):</strong> Packets are silently dropped—check cloud security groups, <code>ufw</code>/<code>nftables</code>, NACLs, or missing return routes.</li>
+</ul>
+<p><strong>3. Assuming <code>curl</code> ignores proxy environment variables.</strong> Unexpected <code>HTTP_PROXY</code> / <code>HTTPS_PROXY</code> / <code>NO_PROXY</code> env vars silently reroute internal curl checks through corporate proxies. Pass <code>--noproxy &#39;*&#39;</code> when testing internal private IPs directly.</p>
+<p><strong>4. Debugging TLS errors without <code>-servername</code> (SNI).</strong> Modern load balancers host dozens of certificates behind one IP using <strong>SNI (Server Name Indication)</strong>. Calling <code>openssl s_client</code> without <code>-servername your.domain.com</code> often shows the wrong default certificate and sends you chasing a phantom mismatch!</p>
+<p><strong>5. Capturing giant unfiltered <code>tcpdump</code> dumps on busy production hosts.</strong> Always scope captures narrowly with interface, host, port, and packet-count flags: <code>sudo tcpdump -i any -nn port 8080 -c 50</code>. Using <code>-nn</code> disables slow reverse DNS lookups so packets stream cleanly and predictably.</p>
+<h2>Comparison: Network Failure Symptom vs. First Diagnostic Command</h2>
+<table>
+<thead>
+<tr>
+<th>Symptom</th>
+<th>First Command</th>
+<th>Most Likely Root Cause</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>Could not resolve host</code></td>
+<td><code>dig +short &lt;host&gt;</code></td>
+<td>Bad DNS record or <code>/etc/resolv.conf</code></td>
+</tr>
+<tr>
+<td><code>Connection refused</code> (instant)</td>
+<td><code>ss -tulpn | grep &lt;port&gt;</code></td>
+<td>Service down or bound to <code>127.0.0.1</code></td>
+</tr>
+<tr>
+<td><code>Connection timed out</code> (hangs)</td>
+<td>Check SG / <code>nftables</code> / <code>ufw</code></td>
+<td>Firewall drop or broken route</td>
+</tr>
+<tr>
+<td><code>SSL certificate problem</code></td>
+<td><code>openssl s_client -servername ...</code></td>
+<td>Expired cert or missing intermediate chain</td>
+</tr>
+<tr>
+<td>High latency / dropped packets</td>
+<td><code>tcpdump -nn port &lt;port&gt; -c 50</code></td>
+<td>Retransmits, MTU mismatch or app stall</td>
+</tr>
+</tbody></table>
+<h2>Checking Linux Ephemeral Ports &amp; <code>TIME_WAIT</code> Exhaustion</h2>
+<p>During heavy outbound API traffic (proxies, scrapers, or microservices opening fresh TCP connections without HTTP keep-alive), a host can hit ephemeral port exhaustion—showing thousands of sockets stuck in <code>TIME_WAIT</code> inside <code>ss -s</code>. The long-term fix is enabling <strong>HTTP keep-alive / connection pooling</strong> in your client SDK so requests reuse warm TCP connections instead of opening and tearing down a brand-new handshake on every single call.</p>
+<p>When debugging inside Kubernetes or Docker, keep in mind that each container has its <strong>own network namespace</strong>. If a minimal distroless container lacks <code>curl</code>, <code>ss</code>, or <code>dig</code>, attach a temporary ephemeral debug container sharing that pod&#39;s network namespace (<code>kubectl debug</code>) rather than installing permanent diagnostic packages into your production image. That preserves minimal image security while keeping full live visibility during incidents.</p>
+<h2>Master Linux Networking &amp; Kernel Internals Hands-On</h2>
+<p>To explore interactive TCP three-way handshake timelines, <code>ss</code> socket state diagrams, DNS resolution walks, <code>iptables</code>/<code>nftables</code> packet paths, and systemd/cgroups debugging labs, visit the <strong><a href="https://linux.edxpro.in">Linux Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>What do the flags in <code>ss -tulpn</code> stand for?</strong>
+<code>-t</code> TCP sockets, <code>-u</code> UDP sockets, <code>-l</code> listening sockets only, <code>-p</code> show the owning process/PID (requires root/sudo for other users&#39; processes), and <code>-n</code> numeric output (skip slow DNS and service-name lookups).</p>
+<p><strong>Why does <code>ping</code> fail on AWS EC2 or Azure VMs even when HTTPS works?</strong>
+Cloud security groups typically allow TCP ports <code>80</code>/<code>443</code> while blocking ICMP (<code>ping</code>) by default. Always test real application reachability with <code>curl -svI</code> or <code>nc -zv &lt;host&gt; &lt;port&gt;</code> instead of relying on <code>ping</code>.</p>
+<p><strong>How can I check which firewall rules are active on Ubuntu/Debian?</strong>
+Run <code>sudo ufw status verbose</code> (for UFW) or <code>sudo nft list ruleset</code> (for modern <code>nftables</code>). Remember that Docker published ports (<code>-p 8080:8080</code>) insert rules directly into the kernel&#39;s <code>DOCKER</code> chain, bypassing standard <code>ufw</code> input blocks unless bound to <code>127.0.0.1</code>.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#linux</span><span class="tag">#networking</span><span class="tag">#debugging</span><span class="tag">#devops</span><span class="tag">#troubleshooting</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Linux hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://linux.edxpro.in">Open Linux Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/css/css-container-queries-has-cascade-layers/">
+            <div>
+              <span class="pill">CSS</span>
+              <h2>CSS Container Queries, :has() &amp; Cascade Layers: Modern Architecture</h2>
+              <p>Build truly reusable responsive components using CSS @container queries, parent-aware :has() selectors, and @layer specificity control without !important hacks.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/python/python-gil-free-threading-multiprocessing/">
+            <div>
+              <span class="pill">Python</span>
+              <h2>Python GIL, Free-Threading &amp; Multiprocessing: Scaling CPU Work Cleanly</h2>
+              <p>Understand why Python threads stall on CPU-bound code under the GIL, how Python 3.13+ free-threading changes the rules, and when to pick asyncio vs. ProcessPoolExecutor.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/vue/vue-pinia-composables-architecture/">
+            <div>
+              <span class="pill">Vue</span>
+              <h2>Vue 3 Architecture: Composables, Pinia Stores &amp; Preventing Memory Leaks</h2>
+              <p>Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2026-12-30 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

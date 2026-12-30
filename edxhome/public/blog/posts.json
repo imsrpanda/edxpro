@@ -1,5 +1,95 @@
 [
   {
+    "slug": "css-container-queries-has-cascade-layers",
+    "categorySlug": "css",
+    "title": "CSS Container Queries, :has() & Cascade Layers: Modern Architecture",
+    "category": "CSS",
+    "date": "2026-12-30",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Build truly reusable responsive components using CSS @container queries, parent-aware :has() selectors, and @layer specificity control without !important hacks.",
+    "subdomainUrl": "https://css.edxpro.in",
+    "tags": [
+      "css",
+      "container-queries",
+      "cascade-layers",
+      "responsive-design",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "linux-networking-ss-curl-dns-debugging",
+    "categorySlug": "linux",
+    "title": "Linux Networking Debugging: Diagnosing Ports, DNS, TLS & Packet Drops",
+    "category": "Linux",
+    "date": "2026-12-30",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Debug stubborn Linux connection errors systematically from layer to layer using ip, ss, dig, curl -v, openssl s_client, and tcpdump without guessing.",
+    "subdomainUrl": "https://linux.edxpro.in",
+    "tags": [
+      "linux",
+      "networking",
+      "debugging",
+      "devops",
+      "troubleshooting"
+    ]
+  },
+  {
+    "slug": "python-gil-free-threading-multiprocessing",
+    "categorySlug": "python",
+    "title": "Python GIL, Free-Threading & Multiprocessing: Scaling CPU Work Cleanly",
+    "category": "Python",
+    "date": "2026-12-30",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Understand why Python threads stall on CPU-bound code under the GIL, how Python 3.13+ free-threading changes the rules, and when to pick asyncio vs. ProcessPoolExecutor.",
+    "subdomainUrl": "https://python.edxpro.in",
+    "tags": [
+      "python",
+      "gil",
+      "concurrency",
+      "multiprocessing",
+      "performance"
+    ]
+  },
+  {
+    "slug": "vue-pinia-composables-architecture",
+    "categorySlug": "vue",
+    "title": "Vue 3 Architecture: Composables, Pinia Stores & Preventing Memory Leaks",
+    "category": "Vue",
+    "date": "2026-12-30",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Structure scalable Vue 3 apps cleanly by knowing when to use local state, reusable composables, or Pinia Setup Stores—while cleaning up listeners and timers safely.",
+    "subdomainUrl": "https://vue.edxpro.in",
+    "tags": [
+      "vue",
+      "vue3",
+      "pinia",
+      "composables",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "cicd-blue-green-canary-rollbacks",
+    "categorySlug": "cicd",
+    "title": "Zero-Downtime Deployments: Blue-Green vs. Canary Rollouts & Safe Rollbacks",
+    "category": "CI/CD",
+    "date": "2026-12-30",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Ship production releases calmly with zero downtime. Compare Blue-Green vs. Canary deployments, expand-and-contract DB migrations, and automated rollback gates.",
+    "subdomainUrl": "https://cicd.edxpro.in",
+    "tags": [
+      "cicd",
+      "deployments",
+      "devops",
+      "canary",
+      "blue-green"
+    ]
+  },
+  {
     "slug": "angular-zoneless-change-detection-onpush",
     "categorySlug": "angular",
     "title": "Angular Change Detection: OnPush, Zoneless Apps & Performance Debugging",
