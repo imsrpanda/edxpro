@@ -1,5 +1,95 @@
 [
   {
+    "slug": "docker-buildx-cache-layer-optimization",
+    "categorySlug": "docker",
+    "title": "Docker Build Speed & Security: Layer Caching, BuildKit & Distroless Images",
+    "category": "Docker",
+    "date": "2027-01-01",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Slash CI Docker build times from 8 minutes to 40 seconds using layer ordering, BuildKit cache mounts, .dockerignore hygiene, and tiny non-root distroless images.",
+    "subdomainUrl": "https://docker.edxpro.in",
+    "tags": [
+      "docker",
+      "buildkit",
+      "security",
+      "devops",
+      "containers"
+    ]
+  },
+  {
+    "slug": "multi-agent-fan-out-handoff-evals",
+    "categorySlug": "agents",
+    "title": "Multi-Agent Systems: Fan-Out/Fan-In, Handoffs & Measuring pass@k vs. pass^k",
+    "category": "Agents",
+    "date": "2027-01-01",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations.",
+    "subdomainUrl": "https://agents.edxpro.in",
+    "tags": [
+      "agents",
+      "multi-agent",
+      "evals",
+      "architecture",
+      "ai-engineering"
+    ]
+  },
+  {
+    "slug": "playwright-network-mocking-api-hybrid",
+    "categorySlug": "playwright",
+    "title": "Playwright Network Mocking (page.route), HAR Replay & Hybrid API Seeding",
+    "category": "Playwright",
+    "date": "2027-01-01",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding.",
+    "subdomainUrl": "https://playwright.edxpro.in",
+    "tags": [
+      "playwright",
+      "mocking",
+      "qa",
+      "e2e-testing",
+      "automation"
+    ]
+  },
+  {
+    "slug": "postgresql-partitioning-jsonb-gin-indexes",
+    "categorySlug": "postgresql",
+    "title": "PostgreSQL Partitioning, JSONB & GIN Indexes: Scaling Multi-Tenant Tables",
+    "category": "PostgreSQL",
+    "date": "2027-01-01",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes.",
+    "subdomainUrl": "https://psql.edxpro.in",
+    "tags": [
+      "postgresql",
+      "partitioning",
+      "jsonb",
+      "gin-index",
+      "database"
+    ]
+  },
+  {
+    "slug": "react-error-boundaries-suspense-streaming",
+    "categorySlug": "react",
+    "title": "React Suspense, Error Boundaries & Streaming SSR Without Waterfall Traps",
+    "category": "React",
+    "date": "2027-01-01",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Design resilient async React UIs using colocated Suspense boundaries, ErrorBoundary recovery, parallel data fetching, and streaming SSR without request waterfalls.",
+    "subdomainUrl": "https://react.edxpro.in",
+    "tags": [
+      "react",
+      "suspense",
+      "error-boundaries",
+      "ssr",
+      "frontend"
+    ]
+  },
+  {
     "slug": "api-rate-limiting-circuit-breakers-retries",
     "categorySlug": "api",
     "title": "API Resilience Patterns: Rate Limiting, Exponential Backoff & Circuit Breakers",

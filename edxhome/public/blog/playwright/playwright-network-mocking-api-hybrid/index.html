@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding | edxpro.in Blog</title>
+  <meta name="description" content="Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding." />
+  <meta name="keywords" content="playwright, mocking, qa, e2e-testing, automation" />
+  <link rel="canonical" href="https://edxpro.in/blog/playwright/playwright-network-mocking-api-hybrid/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding" />
+  <meta property="og:description" content="Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding." />
+  <meta property="og:url" content="https://edxpro.in/blog/playwright/playwright-network-mocking-api-hybrid/" />
+  <meta property="article:published_time" content="2027-01-01" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding" />
+  <meta name="twitter:description" content="Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Playwright Network Mocking (page.route), HAR Replay & Hybrid API Seeding","description":"Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding.","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/playwright/playwright-network-mocking-api-hybrid/","keywords":"playwright, mocking, qa, e2e-testing, automation"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Playwright
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Playwright</span>
+        <h1>Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding</h1>
+        <div class="meta">
+          <time datetime="2027-01-01">2027-01-01</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Mock Edge Cases, Keep Critical Paths Real</h2>
+<p>End-to-end tests that hit live third-party services (payment processors, SMS gateways, flaky external weather APIs) fail randomly whenever a partner hiccups—and make it nearly impossible to test rare states like <strong><code>500 Internal Server Error</code></strong>, <strong><code>429 Rate Limit</code></strong>, or a slow 3-second loading skeleton!</p>
+<p><strong>Playwright</strong> gives you two complementary tools to build rock-solid, fast test suites without turning your entire suite into brittle fake unit tests:</p>
+<ol>
+<li><strong><code>page.route()</code> network interception</strong> lets you stub, delay, modify, or abort specific HTTP endpoints deterministically inside the browser—ideal for testing error banners, empty states, retries, and third-party services you do not own.</li>
+<li><strong>Hybrid API Seeding (<code>request</code> fixture)</strong> uses real HTTP <code>POST</code>/<code>DELETE</code> calls to prepare preconditions (creating a user, order, or workspace) in <strong>50 milliseconds</strong> before navigating the browser to test the actual UI behavior—skipping slow, fragile setup clicks!</li>
+</ol>
+<h2>A Realistic Production Scenario: Untestable Stripe Outages &amp; Slow Empty-State Setup</h2>
+<p>Consider an invoicing dashboard whose QA team skipped testing the <em>&quot;Payment gateway unavailable — retry in a moment&quot;</em> banner and the <em>&quot;Empty workspace — create your first invoice&quot;</em> screen simply because setting them up against a real staging backend required manually deleting records and toggling feature flags!</p>
+<p>By adding focused <strong><code>page.route()</code></strong> mocks specifically for those rare failure states—and using Playwright&#39;s <strong><code>request</code> fixture</strong> to seed fresh invoices directly via the backend API for happy-path E2E tests—the suite gained full error-state coverage while cutting test setup time in half.</p>
+<h2>Before and After: Untested Error Paths vs. Targeted <code>page.route()</code> &amp; API Seeding</h2>
+<p>Always register <code>page.route()</code> <strong>before</strong> calling <code>page.goto()</code> so initial page-load API requests get intercepted reliably!</p>
+<pre><code class="language-ts">// 1. Test rare 500 error recovery deterministically (no staging hacks needed!)
+test(&#39;shows retry banner when billing API returns 500&#39;, async ({ page }) =&gt; {
+  await page.route(&#39;**/api/v1/invoices&#39;, async (route) =&gt; {
+    await route.fulfill({
+      status: 500,
+      contentType: &#39;application/json&#39;,
+      body: JSON.stringify({ error: &#39;Upstream timeout&#39; }),
+    });
+  });
+
+  await page.goto(&#39;/billing&#39;);
+  await expect(page.getByRole(&#39;alert&#39;)).toContainText(&#39;Unable to load invoices&#39;);
+});
+
+// 2. Hybrid E2E: seed real state via REST API, then verify UI end-to-end
+test(&#39;displays newly seeded invoice in real billing list&#39;, async ({ page, request }) =&gt; {
+  const created = await request.post(&#39;/api/v1/invoices&#39;, {
+    data: { customer: &#39;Acme Corp&#39;, amountCents: 4900 },
+  });
+  expect(created.ok()).toBeTruthy();
+
+  await page.goto(&#39;/billing&#39;);
+  await expect(page.getByText(&#39;Acme Corp&#39;)).toBeVisible();
+});
+</code></pre>
+<p>You can also use <code>const response = await route.fetch();</code> inside a route handler to let the <strong>real</strong> API call complete, mutate just one JSON field in the response, and forward it via <code>route.fulfill({ response, json })</code>—testing edge cases without maintaining giant stale JSON fixtures!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Registering <code>page.route()</code> <em>after</em> <code>page.goto()</code>.</strong> By the time <code>page.goto()</code> resolves, the initial API requests have already left the browser! Always set up your <code>page.route()</code> interceptors <em>before</em> navigating or clicking the trigger button.</p>
+<p><strong>2. Mocking <em>every</em> internal API across your entire E2E suite.</strong> Over-mocking hides real breaking contract changes between your frontend and backend (renamed JSON fields, changed status codes, broken auth headers). Keep <strong>happy-path E2E specs</strong> hitting your real backend/staging stack, and reserve <code>page.route()</code> for <strong>third-party services and hard-to-reproduce edge/error states</strong>.</p>
+<p><strong>3. Matching URL globs too broadly.</strong> A loose pattern like <code>page.route(&#39;**/api/**&#39;, ...)</code> accidentally swallows unrelated auth, feature-flag, and analytics calls, breaking the page mysteriously. Always match narrow, specific paths (or regexes with HTTP method checks like <code>if (route.request().method() === &#39;POST&#39;)</code>).</p>
+<p><strong>4. Using <code>page.route()</code> mocks that drift silently from real backend schemas.</strong> When mocking large API responses, validate or generate mock payloads using the same TypeScript interfaces/Zod schemas as your app—or record clean <strong>HAR files</strong> via <code>page.routeFromHAR()</code> and refresh them regularly in CI.</p>
+<p><strong>5. Forgetting to clean up seeded records on real staging DBs.</strong> Hybrid tests that <code>POST</code> fresh invoices via the <code>request</code> fixture should include unique test prefixes or clean up created IDs inside <code>test.afterEach</code> (or run against ephemeral per-PR test databases) so staging tables don&#39;t accumulate junk over time.</p>
+<h2>Comparison: Full Live E2E vs. <code>page.route()</code> Mock vs. Hybrid API Seeding</h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Catches Backend Drift?</th>
+<th>Tests <code>500</code>/Edge States?</th>
+<th>Execution Speed</th>
+<th>Best Role in Suite</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Live UI-only E2E</td>
+<td>Yes</td>
+<td>Hard / flaky</td>
+<td>Slowest</td>
+<td>Core checkout &amp; smoke journeys</td>
+</tr>
+<tr>
+<td>Hybrid API seed + UI</td>
+<td>Yes</td>
+<td>Partial</td>
+<td><strong>Fast</strong></td>
+<td>Feature regression specs</td>
+</tr>
+<tr>
+<td><code>page.route()</code> mock</td>
+<td>No</td>
+<td><strong>Effortless &amp; 100%</strong></td>
+<td>Fastest</td>
+<td>Error banners, empty/loading states</td>
+</tr>
+<tr>
+<td>HAR replay</td>
+<td>Only when refreshed</td>
+<td>Good for read flows</td>
+<td>Very fast</td>
+<td>Deterministic demo/snapshot specs</td>
+</tr>
+</tbody></table>
+<h2>Keeping Tests Readable With Custom Playwright Fixtures</h2>
+<p>If ten different specs need to intercept analytics scripts or seed a fresh workspace via API, wrap that logic into a reusable <strong><code>test.extend()</code> fixture</strong> inside <code>tests/fixtures.ts</code>. Every spec stays crisp and focused strictly on <em>what</em> user behavior is being verified rather than repeating setup plumbing—and Playwright automatically tears down every fixture cleanly after each test completes.</p>
+<p>When verifying that a form actually sent the right JSON payload without mocking the backend response, combine <code>const reqPromise = page.waitForRequest(&#39;**/api/v1/invoices&#39;);</code> with your click action, then assert <code>expect((await reqPromise).postDataJSON()).toMatchObject({ amountCents: 4900 })</code>. That keeps your real end-to-end integration intact while giving you razor-sharp visibility into outbound API contracts alongside UI state.</p>
+<h2>Master Playwright Network Interception &amp; Testing Hands-On</h2>
+<p>To explore interactive <code>page.route()</code> glob matchers, HAR replay workflows, hybrid API+UI fixture architectures, auto-waiting assertions, and Trace Viewer debugging, visit the <strong><a href="https://playwright.edxpro.in">Playwright Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>How do I simulate a slow network loading spinner with <code>page.route()</code>?</strong>
+Inside the route handler, await a short delay (<code>await new Promise(r =&gt; setTimeout(r, 800))</code>) before calling <code>route.continue()</code> or <code>route.fulfill()</code>, then assert the skeleton or spinner is visible while pending and disappears cleanly once resolved.</p>
+<p><strong>Can <code>page.route()</code> block noisy third-party trackers or fonts during E2E runs?</strong>
+Yes. Call <code>await page.route(&#39;**/*google-analytics*&#39;, (route) =&gt; route.abort())</code> inside a fixture to prevent external analytics or ad scripts from slowing down tests or causing sporadic network timeouts in CI.</p>
+<p><strong>When should I use <code>routeFromHAR()</code> vs. inline <code>route.fulfill()</code>?</strong>
+Use inline <code>route.fulfill()</code> for small targeted stubs (one <code>500</code> error or a 2-field payload). Use <code>page.routeFromHAR(&#39;tests/fixtures/api.har&#39;, { update: false })</code> when a screen triggers a dozen complex read requests you want replayed deterministically offline.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#playwright</span><span class="tag">#mocking</span><span class="tag">#qa</span><span class="tag">#e2e-testing</span><span class="tag">#automation</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Playwright hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://playwright.edxpro.in">Open Playwright Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/docker/docker-buildx-cache-layer-optimization/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Build Speed &amp; Security: Layer Caching, BuildKit &amp; Distroless Images</h2>
+              <p>Slash CI Docker build times from 8 minutes to 40 seconds using layer ordering, BuildKit cache mounts, .dockerignore hygiene, and tiny non-root distroless images.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/agents/multi-agent-fan-out-handoff-evals/">
+            <div>
+              <span class="pill">Agents</span>
+              <h2>Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k</h2>
+              <p>Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/postgresql/postgresql-partitioning-jsonb-gin-indexes/">
+            <div>
+              <span class="pill">PostgreSQL</span>
+              <h2>PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables</h2>
+              <p>Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

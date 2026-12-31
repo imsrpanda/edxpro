@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k | edxpro.in Blog</title>
+  <meta name="description" content="Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations." />
+  <meta name="keywords" content="agents, multi-agent, evals, architecture, ai-engineering" />
+  <link rel="canonical" href="https://edxpro.in/blog/agents/multi-agent-fan-out-handoff-evals/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k" />
+  <meta property="og:description" content="Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations." />
+  <meta property="og:url" content="https://edxpro.in/blog/agents/multi-agent-fan-out-handoff-evals/" />
+  <meta property="article:published_time" content="2027-01-01" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k" />
+  <meta name="twitter:description" content="Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Multi-Agent Systems: Fan-Out/Fan-In, Handoffs & Measuring pass@k vs. pass^k","description":"Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations.","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/agents/multi-agent-fan-out-handoff-evals/","keywords":"agents, multi-agent, evals, architecture, ai-engineering"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Agents
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Agents</span>
+        <h1>Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k</h1>
+        <div class="meta">
+          <time datetime="2027-01-01">2027-01-01</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Escalate From Workflow -&gt; Single Agent -&gt; Swarm</h2>
+<p>The biggest trap in AI engineering is jumping straight to a five-agent &quot;swarm&quot; before proving a deterministic workflow—or a single well-prompted agent with clean tools—cannot solve the task. Every extra agent hop multiplies <strong>token cost</strong>, <strong>wall-clock latency</strong>, and <strong>compounding failure probability</strong> (if each agent succeeds 90% of the time across a 4-hop chain, end-to-end reliability drops to <code>0.9⁴ ≈ 65.6%</code>!).</p>
+<p>Reach for multi-agent orchestration strictly when <strong>context isolation</strong>, <strong>parallelism</strong>, or <strong>distinct tool permissions</strong> genuinely require separate workers—and choose the right topology deliberately:</p>
+<ol>
+<li><strong>Sub-Agent RPC (Manager -&gt; Worker):</strong> The coordinator delegates a scoped subtask to a specialist (for example, <em>Researcher</em> or <em>SQL Analyst</em>), waits for a structured JSON summary, and keeps owning the user conversation.</li>
+<li><strong>Handoff (Peer -&gt; Peer Transfer):</strong> One agent permanently transfers control of the conversation to another specialist (for example, <em>Triage</em> hands off to <em>Billing Refund Agent</em> along with scoped context).</li>
+<li><strong>Fan-Out / Barrier / Fan-In:</strong> A coordinator spawns <em>N</em> independent specialists concurrently (reviewing security, performance, and tests simultaneously), waits at a synchronization <strong>barrier</strong>, and synthesizes their concise structured reports in one final turn.</li>
+</ol>
+<h2>A Realistic Production Scenario: The Chatty Swarm That Burned $40 Per Run</h2>
+<p>Consider an automated PR-review assistant built as a conversational multi-agent debate loop where <em>Architect</em>, <em>Security</em>, <em>Tester</em>, and <em>Writer</em> passed full 15,000-token message histories back and forth in free-form prose. Not only did reviews take over <strong>90 seconds</strong> and burn thousands of redundant tokens—one agent occasionally argued in circles with another until hitting max turns!</p>
+<p>Evaluating the system also revealed a deceptive metric mistake: the team celebrated <strong><code>pass@3 = 96%</code></strong> (it succeeded at least once in 3 tries!)—yet in production, customers only run a review <strong>once</strong> and expect consistency every time (<strong><code>pass^3</code></strong>).</p>
+<p>Replacing the free-form debate with a clean <strong>Fan-Out / Fan-In</strong> architecture—spawning 3 parallel read-only reviewers with isolated context windows, returning compact typed JSON findings (&lt;1 KB each) to one deterministic synthesizer, and gating releases on <strong><code>pass^k</code></strong> reliability—slashed latency by <strong>3×</strong>, cut token spend by <strong>65%</strong>, and made review consistency dramatically higher.</p>
+<h2>Before and After: Serial Chatty Debate vs. Parallel Fan-Out / Fan-In With Timeout</h2>
+<p>Notice how <code>asyncio.gather</code> / <code>TaskGroup</code> runs specialists concurrently with bounded context isolation and strict failure tolerance.</p>
+<pre><code class="language-python"># Before: sequential shared-history ping-pong (slow, bloated, circular risk!)
+research = await researcher_agent.run(full_history)
+security = await security_agent.run(full_history + [research])
+perf     = await perf_agent.run(full_history + [research, security])
+final    = await writer_agent.run(full_history + [research, security, perf])
+
+# After: isolated parallel Fan-Out -&gt; Barrier -&gt; Structured Fan-In Synthesis
+import asyncio
+from pydantic import BaseModel
+
+class Finding(BaseModel):
+    severity: str
+    summary: str
+    file_path: str
+
+async def review_pr_parallel(diff_text: str) -&gt; str:
+    async with asyncio.timeout(30.0):
+        results = await asyncio.gather(
+            run_specialist(&quot;security&quot;, diff_text),
+            run_specialist(&quot;performance&quot;, diff_text),
+            run_specialist(&quot;tests&quot;, diff_text),
+            return_exceptions=True,
+        )
+
+    # Filter out individual specialist timeouts gracefully without crashing the run
+    findings = [r for r in results if isinstance(r, list)]
+    return await synthesize_report(findings)
+</code></pre>
+<p>Notice how each specialist receives <strong>only the minimal task payload</strong> (<code>diff_text</code>)—never the entire bloated parent conversation! That keeps every worker&#39;s attention sharp and costs low.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Confusing <code>pass@k</code> with <code>pass^k</code> during evaluations.</strong></p>
+<ul>
+<li><strong><code>pass@k</code></strong> measures <em>&quot;did at least <strong>1</strong> out of <code>k</code> attempts succeed?&quot;</em> (great for creative brainstorming or code search where a human picks the best answer).</li>
+<li><strong><code>pass^k</code></strong> measures <em>&quot;did <strong>ALL</strong> <code>k</code> out of <code>k</code> attempts succeed consistently?&quot;</em> (mandatory for autonomous production workflows, billing actions, and customer support!).</li>
+</ul>
+<p><strong>2. Letting parallel coding agents edit the exact same directory.</strong> Two autonomous coding agents modifying files in the same working copy overwrite each other&#39;s changes immediately and break builds. Give each parallel coding agent its own isolated <strong><code>git worktree</code></strong> (or separate branch/container), run tests per worktree, and merge cleanly afterward.</p>
+<p><strong>3. Spawning unbounded worker fan-outs on huge lists.</strong> Launching 50 parallel LLM workers simultaneously triggers instant <code>429</code> rate limits and spikes cloud bills. Cap concurrency with <strong>wave-based worker limits</strong> (via <code>asyncio.Semaphore(5)</code>) so work flows smoothly within provider quotas.</p>
+<p><strong>4. Passing raw multi-megabyte tool blobs back through the coordinator.</strong> When a sub-agent fetches a giant log file or HTML dump, save the raw blob externally and return a compact <strong>summary + <code>artifact_id</code></strong> pointer rather than stuffing 80 KB into the parent agent&#39;s context window.</p>
+<p><strong>5. Missing distributed trace hierarchy across nested agents.</strong> Without linked OpenTelemetry spans (<code>trace -&gt; agent_turn -&gt; sub_agent -&gt; llm_call -&gt; tool_call</code>), debugging why a swarm produced a weird conclusion is impossible. Tag every nested call with a shared <code>trace_id</code> and <code>parent_agent_id</code>.</p>
+<h2>Comparison: Multi-Agent Topology Selection Guide</h2>
+<table>
+<thead>
+<tr>
+<th>Topology</th>
+<th>Control Flow</th>
+<th>Best Use Case</th>
+<th>Primary Risk</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Single Agent + Tools</td>
+<td>1 bounded loop</td>
+<td>Most everyday tasks</td>
+<td>Context bloat if too many tools</td>
+</tr>
+<tr>
+<td>Sub-Agent RPC</td>
+<td>Parent delegates &amp; stays in charge</td>
+<td>Specialized read-only lookup</td>
+<td>Added latency per hop</td>
+</tr>
+<tr>
+<td>Handoff</td>
+<td>Full ownership transfer</td>
+<td>Domain routing (Billing vs. Tech)</td>
+<td>Lost context on sloppy handoff</td>
+</tr>
+<tr>
+<td>Fan-Out / Fan-In</td>
+<td>Parallel specialists -&gt; barrier</td>
+<td>Code review, research synthesis</td>
+<td>Rate limits without semaphore cap</td>
+</tr>
+</tbody></table>
+<h2>Measuring What Matters Before Scaling Up</h2>
+<p>Before adding a third or fourth agent to your graph, benchmark your single-agent baseline on 30–50 realistic golden tasks measuring three metrics: <strong><code>pass^3</code> consistency</strong>, <strong>median &amp; p95 latency</strong>, and <strong>total cost per solved task</strong>. Only keep an added specialist agent if it <em>measurably improves</em> reliability or speed enough to justify the extra complexity and orchestration overhead.</p>
+<h2>Master Multi-Agent Swarms &amp; Evals Hands-On</h2>
+<p>To explore interactive Fan-Out/Fan-In barrier diagrams, Sub-Agent RPC vs. Handoff flows, <code>git worktree</code> parallel isolation, <code>pass@k</code> vs. <code>pass^k</code> calculators, and OTel span trees, visit the <strong><a href="https://agents.edxpro.in">AI Agents &amp; Swarms Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Why does <code>pass^k</code> matter so much more than <code>pass@k</code> for customer-facing agents?</strong>
+If an agent has a 90% single-run success rate, <code>pass@3</code> looks impressive (<code>99.9%</code> chance at least one try works!), yet <strong><code>pass^3</code> is only <code>72.9%</code></strong>—meaning over a quarter of users hitting it three times experience a failure! Production reliability demands high <code>pass^k</code>.</p>
+<p><strong>When should I use a deterministic workflow (DAG) instead of an autonomous agent loop?</strong>
+Anytime the step sequence is already known and predictable—for example, <em>fetch invoice -&gt; extract fields -&gt; validate schema -&gt; save row</em>. Deterministic DAGs are cheaper, faster, easier to test, and never wander off-script.</p>
+<p><strong>How should sub-agents report errors back to the coordinator?</strong>
+Return structured JSON error objects (<code>{&quot;ok&quot;: false, &quot;error_type&quot;: &quot;timeout&quot;, &quot;retryable&quot;: true, &quot;hint&quot;: &quot;...&quot;}</code>) rather than crashing the whole coordinator run—letting the parent agent retry once, fall back, or summarize clearly which branch was unavailable.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#agents</span><span class="tag">#multi-agent</span><span class="tag">#evals</span><span class="tag">#architecture</span><span class="tag">#ai-engineering</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Agents hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://agents.edxpro.in">Open Agents Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/docker/docker-buildx-cache-layer-optimization/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Build Speed &amp; Security: Layer Caching, BuildKit &amp; Distroless Images</h2>
+              <p>Slash CI Docker build times from 8 minutes to 40 seconds using layer ordering, BuildKit cache mounts, .dockerignore hygiene, and tiny non-root distroless images.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/playwright/playwright-network-mocking-api-hybrid/">
+            <div>
+              <span class="pill">Playwright</span>
+              <h2>Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding</h2>
+              <p>Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/postgresql/postgresql-partitioning-jsonb-gin-indexes/">
+            <div>
+              <span class="pill">PostgreSQL</span>
+              <h2>PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables</h2>
+              <p>Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

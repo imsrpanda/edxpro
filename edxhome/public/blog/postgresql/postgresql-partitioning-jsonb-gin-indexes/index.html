@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables | edxpro.in Blog</title>
+  <meta name="description" content="Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes." />
+  <meta name="keywords" content="postgresql, partitioning, jsonb, gin-index, database" />
+  <link rel="canonical" href="https://edxpro.in/blog/postgresql/postgresql-partitioning-jsonb-gin-indexes/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables" />
+  <meta property="og:description" content="Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes." />
+  <meta property="og:url" content="https://edxpro.in/blog/postgresql/postgresql-partitioning-jsonb-gin-indexes/" />
+  <meta property="article:published_time" content="2027-01-01" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables" />
+  <meta name="twitter:description" content="Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"PostgreSQL Partitioning, JSONB & GIN Indexes: Scaling Multi-Tenant Tables","description":"Scale huge append-only event tables and flexible tenant metadata in PostgreSQL using declarative RANGE partitioning, JSONB containment queries, and GIN indexes.","datePublished":"2027-01-01","dateModified":"2027-01-01","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/postgresql/postgresql-partitioning-jsonb-gin-indexes/","keywords":"postgresql, partitioning, jsonb, gin-index, database"}</script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / PostgreSQL
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">PostgreSQL</span>
+        <h1>PostgreSQL Partitioning, JSONB &amp; GIN Indexes: Scaling Multi-Tenant Tables</h1>
+        <div class="meta">
+          <time datetime="2027-01-01">2027-01-01</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Split Huge Tables by Time, Index Flexible Data With GIN</h2>
+<p>A single PostgreSQL table handles tens of millions of rows comfortably with good B-Tree indexes. Yet once an append-only audit log, webhook delivery history, or analytics events table crosses <strong>100+ million rows</strong>, three operational headaches hit simultaneously:</p>
+<ol>
+<li><strong><code>DELETE FROM events WHERE created_at &lt; now() - interval &#39;90 days&#39;</code></strong> takes minutes, locks I/O, generates massive WAL spikes, and leaves gigabytes of dead-tuple bloat behind for <code>autovacuum</code>.</li>
+<li><strong>B-Tree indexes grow larger than shared memory (<code>shared_buffers</code>)</strong>, causing constant random disk reads on recent-window queries.</li>
+<li><strong>Flexible per-tenant custom attributes</strong> don&#39;t fit cleanly into 150 nullable columns—tempting teams into slow <code>EAV</code> (Entity-Attribute-Value) join tables.</li>
+</ol>
+<p><strong>Declarative Range Partitioning</strong> solves the lifecycle problem by transparently splitting one logical table into monthly physical child tables (<code>events_2027_01</code>, <code>events_2027_02</code>). Dropping old data becomes an instantaneous <strong><code>DROP TABLE events_2026_09;</code></strong> (zero bloat, zero vacuum storm!), while <strong>partition pruning</strong> lets queries touching the last 7 days scan only one tiny hot partition. For flexible schema-less attributes inside each row, <strong><code>JSONB</code></strong> paired with a <strong><code>GIN</code> index</strong> delivers blazing-fast containment searches (<code>@&gt;</code>) without altering table schemas for every customer.</p>
+<h2>A Realistic Production Scenario: The 400 GB Audit Log Purge That Froze Production</h2>
+<p>Consider a multi-tenant B2B SaaS platform storing security audit logs and custom tenant metadata inside one monolithic <code>audit_events</code> table. A nightly cron job deleted rows older than 180 days in one large <code>DELETE</code> statement. As the table grew past 400 GB, the purge job ran for over 50 minutes, saturated disk IOPS, stalled <code>autovacuum</code>, and triggered replication lag alerts!</p>
+<p>Separately, customers filtering events by custom metadata tags (<code>metadata-&gt;&gt;&#39;source&#39; = &#39;sso&#39;</code>) suffered 6-second sequential scans because no index covered the JSON payload.</p>
+<p>Migrating <code>audit_events</code> to <strong>monthly <code>RANGE (created_at)</code> partitions</strong> and adding a <strong><code>GIN (metadata jsonb_path_ops)</code></strong> index turned the 50-minute nightly purge into a <strong>10-millisecond <code>DROP TABLE</code></strong> and slashed metadata filter queries from 6 seconds down to <strong>9 milliseconds</strong>.</p>
+<h2>Before and After: Monolithic Table vs. Range Partitions + <code>GIN</code> (<code>jsonb_path_ops</code>)</h2>
+<p>Notice how every query filtering on <code>created_at</code> automatically triggers partition pruning, and <code>jsonb_path_ops</code> shrinks the GIN index dramatically compared to the default operator class.</p>
+<pre><code class="language-sql">-- Before: monolithic table with slow DELETE purges &amp; unindexed JSON filters
+CREATE TABLE audit_events (
+  id BIGSERIAL PRIMARY KEY,
+  tenant_id UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  metadata JSONB NOT NULL DEFAULT &#39;{}&#39;
+);
+
+-- After: declarative monthly RANGE partitioning + compact GIN index
+CREATE TABLE audit_events (
+  id BIGINT GENERATED ALWAYS AS IDENTITY,
+  tenant_id UUID NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL,
+  metadata JSONB NOT NULL DEFAULT &#39;{}&#39;,
+  PRIMARY KEY (id, created_at) -- Partition key MUST be part of PRIMARY KEY!
+) PARTITION BY RANGE (created_at);
+
+CREATE TABLE audit_events_2027_01
+  PARTITION OF audit_events
+  FOR VALUES FROM (&#39;2027-01-01&#39;) TO (&#39;2027-02-01&#39;);
+
+-- Compact GIN index supporting fast @&gt; containment queries
+CREATE INDEX idx_audit_events_meta_gin
+  ON audit_events USING GIN (metadata jsonb_path_ops);
+
+-- Fast query: prunes to Jan 2027 partition AND uses GIN containment index!
+SELECT id, tenant_id, metadata
+FROM audit_events
+WHERE created_at &gt;= &#39;2027-01-01&#39;
+  AND created_at &lt; &#39;2027-01-08&#39;
+  AND metadata @&gt; &#39;{&quot;source&quot;: &quot;sso&quot;}&#39;;
+</code></pre>
+<p>Verify pruning immediately by running <code>EXPLAIN (ANALYZE, BUFFERS)</code>—you should see only <code>audit_events_2027_01</code> scanned rather than every historical month!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Omitting the partition key from your <code>WHERE</code> clause.</strong> If a query runs <code>WHERE tenant_id = $1</code> <em>without</em> a <code>created_at</code> range filter, PostgreSQL has to inspect <strong>every single partition</strong>—making queries slower than a normal table when you have 100+ partitions!</p>
+<p><strong>2. Using <code>-&gt;&gt;</code> equality instead of <code>@&gt;</code> containment with <code>jsonb_path_ops</code>.</strong> A <code>GIN (metadata jsonb_path_ops)</code> index accelerates <strong><code>metadata @&gt; &#39;{&quot;source&quot;: &quot;sso&quot;}&#39;</code></strong> cleanly, but does <em>not</em> accelerate <code>metadata-&gt;&gt;&#39;source&#39; = &#39;sso&#39;</code>. Always align your query operator with your index operator class.</p>
+<p><strong>3. Storing core relational columns (IDs, timestamps, statuses, amounts) inside <code>JSONB</code>.</strong> Reserve <code>JSONB</code> strictly for genuinely dynamic, customer-defined, or sparsely queried metadata. Core filter/join/sort columns belong in strongly typed SQL columns with compact B-Tree indexes and foreign-key constraints.</p>
+<p><strong>4. Forgetting to pre-create upcoming partitions (and a <code>DEFAULT</code> catch-all).</strong> If February 1 arrives at midnight and <code>audit_events_2027_02</code> doesn&#39;t exist yet, <strong>every <code>INSERT</code> fails immediately</strong>! Automate partition creation ahead of time (via cron, <code>pg_partman</code>, or app startup) and maintain monitoring alerts on partition coverage.</p>
+<p><strong>5. Choosing <code>GIN</code> on ultra-write-heavy columns without benchmarking.</strong> <code>GIN</code> indexes are compact and fast for reads/containment, yet noticeably slower to update on every <code>INSERT</code> than simple B-Tree indexes. Confirm read gains justify write overhead on your hottest ingestion tables—and note that PostgreSQL buffers GIN updates via <code>fastupdate</code> pending lists.</p>
+<h2>Comparison: Unpartitioned Table vs. Partitioned + <code>JSONB</code> + <code>GIN</code></h2>
+<table>
+<thead>
+<tr>
+<th>Workload Aspect</th>
+<th>Single Huge Table</th>
+<th>Partitioned + <code>JSONB</code> / <code>GIN</code></th>
+<th>Production Benefit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Dropping 90-day-old logs</td>
+<td>Slow <code>DELETE</code> + vacuum bloat</td>
+<td>Instant <code>DROP TABLE</code></td>
+<td>Zero WAL storm &amp; instant disk reclaim</td>
+</tr>
+<tr>
+<td>Recent-window queries</td>
+<td>Huge B-Tree spills to disk</td>
+<td>Scans 1 hot small partition</td>
+<td>Steady sub-10 ms cache hits</td>
+</tr>
+<tr>
+<td>Custom tenant attributes</td>
+<td>Rigid migrations or slow EAV</td>
+<td><code>JSONB</code> + <code>jsonb_path_ops</code> GIN</td>
+<td>Flexible schema + fast <code>@&gt;</code> search</td>
+</tr>
+<tr>
+<td>Index maintenance</td>
+<td>Reindexes entire 400 GB table</td>
+<td>Per-partition compact indexes</td>
+<td>Much cheaper backups &amp; maintenance</td>
+</tr>
+</tbody></table>
+<h2>Knowing When <em>Not</em> to Partition</h2>
+<p>Partitioning adds schema discipline: every unique constraint and primary key must include the partition key (<code>created_at</code>), and over-partitioning into thousands of tiny daily tables increases query-planner overhead. As a practical rule of thumb, wait until a table exceeds <strong>50–100 GB</strong> (or requires frequent bulk time-window retention purges) before introducing declarative partitioning. For smaller tables, clean composite partial B-Tree indexes and tuned <code>autovacuum</code> settings stay simpler and faster.</p>
+<p>Similarly, if you only filter or sort on <em>one</em> well-known JSONB key (such as <code>metadata-&gt;&gt;&#39;region&#39;</code>), a targeted <strong>expression B-Tree index</strong> (<code>CREATE INDEX ON audit_events ((metadata-&gt;&gt;&#39;region&#39;))</code>) is often far smaller and faster to update than a broad GIN index across the entire JSON document. Match the index type to the actual query pattern rather than indexing blindly.</p>
+<h2>Explore PostgreSQL Partitioning, Storage &amp; Indexes Hands-On</h2>
+<p>To dive into interactive B-Tree vs. GIN/GiST index structures, partition-pruning <code>EXPLAIN</code> trees, 8KB heap page layouts, and MVCC visibility rules, visit the <strong><a href="https://psql.edxpro.in">PostgreSQL Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>What is the difference between <code>JSON</code> and <code>JSONB</code> in PostgreSQL?</strong>
+<code>JSON</code> stores an exact raw text copy (re-parsing on every query and disallowing GIN indexing). <strong><code>JSONB</code></strong> stores a decomposed binary format—supporting fast GIN indexes, faster field lookups, and deduplicated keys—making <code>JSONB</code> the right default almost everywhere.</p>
+<p><strong>Does <code>DROP TABLE audit_events_2026_06;</code> return disk space immediately to the OS?</strong>
+Yes! Unlike <code>DELETE</code> + regular <code>VACUUM</code> (which only marks space reusable inside the file), dropping a partition unlinks the entire underlying physical file immediately and frees disk space right away.</p>
+<p><strong>When should I use default <code>jsonb_ops</code> instead of <code>jsonb_path_ops</code>?</strong>
+Use default <code>jsonb_ops</code> when you need key-existence operators (<code>?</code>, <code>?|</code>, <code>?&amp;</code>). Use <strong><code>jsonb_path_ops</code></strong> when you primarily run containment queries (<code>@&gt;</code>)—it produces much smaller, faster indexes.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#postgresql</span><span class="tag">#partitioning</span><span class="tag">#jsonb</span><span class="tag">#gin-index</span><span class="tag">#database</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice PostgreSQL hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://psql.edxpro.in">Open PostgreSQL Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/docker/docker-buildx-cache-layer-optimization/">
+            <div>
+              <span class="pill">Docker</span>
+              <h2>Docker Build Speed &amp; Security: Layer Caching, BuildKit &amp; Distroless Images</h2>
+              <p>Slash CI Docker build times from 8 minutes to 40 seconds using layer ordering, BuildKit cache mounts, .dockerignore hygiene, and tiny non-root distroless images.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/agents/multi-agent-fan-out-handoff-evals/">
+            <div>
+              <span class="pill">Agents</span>
+              <h2>Multi-Agent Systems: Fan-Out/Fan-In, Handoffs &amp; Measuring pass@k vs. pass^k</h2>
+              <p>Design reliable multi-agent topologies using Sub-Agent RPC vs. Handoffs, parallel Fan-Out/Fan-In barriers, git worktree isolation, and pass^k production evaluations.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/playwright/playwright-network-mocking-api-hybrid/">
+            <div>
+              <span class="pill">Playwright</span>
+              <h2>Playwright Network Mocking (page.route), HAR Replay &amp; Hybrid API Seeding</h2>
+              <p>Test rare 500 errors, loading skeletons, and offline states deterministically using Playwright page.route(), HAR replay, and fast hybrid API test seeding.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-01 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2026 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>
