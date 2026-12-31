@@ -1,5 +1,95 @@
 [
   {
+    "slug": "api-rate-limiting-circuit-breakers-retries",
+    "categorySlug": "api",
+    "title": "API Resilience Patterns: Rate Limiting, Exponential Backoff & Circuit Breakers",
+    "category": "API Design",
+    "date": "2026-12-31",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Prevent cascading microservice outages using token-bucket rate limits, jittered exponential backoff retries, timeouts, and circuit breakers with clean Retry-After headers.",
+    "subdomainUrl": "https://api.edxpro.in",
+    "tags": [
+      "api-design",
+      "resilience",
+      "rate-limiting",
+      "circuit-breaker",
+      "backend"
+    ]
+  },
+  {
+    "slug": "azure-container-apps-vnet-private-endpoints",
+    "categorySlug": "azure",
+    "title": "Azure Container Apps Networking: VNets, Private Endpoints & Scaling Rules",
+    "category": "Azure",
+    "date": "2026-12-31",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Architect secure, cost-effective microservices on Azure Container Apps with internal VNet ingress, Private Endpoints, KEDA HTTP/queue scaling, and scale-to-zero controls.",
+    "subdomainUrl": "https://azure.edxpro.in",
+    "tags": [
+      "azure",
+      "container-apps",
+      "networking",
+      "kubernetes",
+      "devops"
+    ]
+  },
+  {
+    "slug": "html-responsive-images-lcp-core-web-vitals",
+    "categorySlug": "html",
+    "title": "HTML Performance for Core Web Vitals: Responsive Images, Preload & LCP",
+    "category": "HTML",
+    "date": "2026-12-31",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Improve Largest Contentful Paint (LCP) and stop Cumulative Layout Shift (CLS) straight in HTML using srcset, fetchpriority, explicit width/height, and modern lazy loading.",
+    "subdomainUrl": "https://html.edxpro.in",
+    "tags": [
+      "html",
+      "performance",
+      "core-web-vitals",
+      "seo",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "javascript-closures-weakmap-memory-leaks",
+    "categorySlug": "javascript",
+    "title": "JavaScript Closures, WeakMap & Finding Memory Leaks in Chrome DevTools",
+    "category": "JavaScript",
+    "date": "2026-12-31",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Understand how JavaScript closures retain heap references, when WeakMap prevents accidental leaks, and how to catch detached DOM nodes using Chrome DevTools Memory snapshots.",
+    "subdomainUrl": "https://js.edxpro.in",
+    "tags": [
+      "javascript",
+      "closures",
+      "memory-leaks",
+      "weakmap",
+      "frontend"
+    ]
+  },
+  {
+    "slug": "dotnet-async-await-valuetask-span",
+    "categorySlug": "dotnet",
+    "title": "Modern .NET Performance: ValueTask, Span<T> & Zero-Allocation Parsing",
+    "category": ".NET",
+    "date": "2026-12-31",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Eliminate unnecessary heap allocations and GC pauses in high-throughput C#/.NET services using Span<T>, ReadOnlySpan<char>, ArrayPool, and careful ValueTask usage.",
+    "subdomainUrl": "https://dotnet.edxpro.in",
+    "tags": [
+      "dotnet",
+      "csharp",
+      "performance",
+      "memory",
+      "backend"
+    ]
+  },
+  {
     "slug": "css-container-queries-has-cascade-layers",
     "categorySlug": "css",
     "title": "CSS Container Queries, :has() & Cascade Layers: Modern Architecture",
