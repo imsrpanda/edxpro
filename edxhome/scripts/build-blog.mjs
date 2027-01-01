@@ -244,6 +244,8 @@ function renderPostPage(post, relatedPosts) {
   <meta name="twitter:title" content="${escapeHtml(post.title)}" />
   <meta name="twitter:description" content="${escapeHtml(post.excerpt)}" />
   <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3492245629869575"
+     crossorigin="anonymous"></script>
   <style>${sharedStyles()}</style>
 </head>
 <body>
@@ -315,6 +317,8 @@ function renderIndexPage(posts, categories) {
   <meta property="og:title" content="edxpro.in Engineering Blog" />
   <meta property="og:description" content="Practical engineering guides across Frontend, Backend, DevOps, AI &amp; Agents, and QA Automation." />
   <meta property="og:url" content="${escapeHtml(canonicalUrl)}" />
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3492245629869575"
+     crossorigin="anonymous"></script>
   <style>${sharedStyles()}</style>
 </head>
 <body>
