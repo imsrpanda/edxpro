@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth | edxpro.in Blog</title>
+  <meta name="description" content="Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP." />
+  <meta name="keywords" content="selenium, bidi, cdp, qa, automation" />
+  <link rel="canonical" href="https://edxpro.in/blog/selenium/selenium-bidi-cdp-network-interception/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth" />
+  <meta property="og:description" content="Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP." />
+  <meta property="og:url" content="https://edxpro.in/blog/selenium/selenium-bidi-cdp-network-interception/" />
+  <meta property="article:published_time" content="2027-01-02" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth" />
+  <meta name="twitter:description" content="Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Selenium 4 BiDi & CDP: Console Errors, Network Mocking & Sub-Second Auth","description":"Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP.","datePublished":"2027-01-02","dateModified":"2027-01-02","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/selenium/selenium-bidi-cdp-network-interception/","keywords":"selenium, bidi, cdp, qa, automation"}</script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3492245629869575"
+     crossorigin="anonymous"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Selenium
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Selenium</span>
+        <h1>Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth</h1>
+        <div class="meta">
+          <time datetime="2027-01-02">2027-01-02</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: WebDriver Classic vs. Bidirectional Browser Events</h2>
+<p>Historically, Selenium spoke a one-way request/response language (<strong>WebDriver W3C classic</strong>): your test asked <em>&quot;click this button&quot;</em> and the browser answered <em>&quot;done.&quot;</em> Because communication was strictly one-way, Selenium couldn&#39;t easily listen for browser <strong>console errors</strong>, <strong>uncaught JavaScript exceptions</strong>, or <strong>live network traffic</strong> without bolting on fragile external proxy servers like BrowserMob Proxy!</p>
+<p><strong>Selenium 4</strong> changes the game with two modern browser channels:</p>
+<ol>
+<li><strong>WebDriver BiDi (Bidirectional Protocol):</strong> The emerging <strong>cross-browser W3C standard</strong> supported across Chrome, Firefox, and Edge—enabling real-time event streaming (console logs, JS errors, network interception, and log listeners) cleanly without tying tests to one single browser engine.</li>
+<li><strong>Chrome DevTools Protocol (CDP):</strong> Chromium-specific low-level hooks (<code>HasDevTools</code> / <code>NetworkInterceptor</code>) that expose deep performance timing, cookie injection, geolocation spoofing, and request stubbing directly inside Chrome and Edge.</li>
+</ol>
+<h2>A Realistic Production Scenario: Silent Console Errors &amp; Slow UI Logins</h2>
+<p>Consider an enterprise Selenium 4 regression suite running 120 checkout tests. Every test passed its visible DOM assertions (<code>assertEquals(header.getText(), &quot;Dashboard&quot;)</code>), yet customers kept hitting a broken analytics script throwing <code>TypeError: Cannot read properties of undefined</code> inside the browser console on every page load!</p>
+<p>Separately, every single test spent <strong>6–8 seconds</strong> typing credentials into the UI login form before starting the actual feature check.</p>
+<p>By attaching a <strong>Selenium 4 BiDi log listener</strong> (failing or flagging unexpected <code>console.error</code> / JS exceptions automatically) and injecting authenticated <strong>session cookies</strong> directly after a fast API login (<code>driver.manage().addCookie(...)</code> or CDP), the suite caught silent runtime JS crashes immediately <em>and</em> shaved minutes off every CI run.</p>
+<h2>Before and After: Blind DOM Assertions vs. BiDi Log Monitoring &amp; Cookie Auth</h2>
+<p>Notice how clean Selenium 4&#39;s <code>LogInspector</code> and <code>NetworkInterceptor</code> APIs are—no external proxy process required!</p>
+<pre><code class="language-java">// 1. Capture live browser console.error &amp; JS exceptions via Selenium 4 BiDi
+try (LogInspector logInspector = new LogInspector(driver)) {
+    List&lt;String&gt; errors = Collections.synchronizedList(new ArrayList&lt;&gt;());
+
+    logInspector.onConsoleEntry(entry -&gt; {
+        if (&quot;error&quot;.equalsIgnoreCase(entry.getLevel().toString())) {
+            errors.add(entry.getText());
+        }
+    });
+    logInspector.onJavaScriptException(ex -&gt; errors.add(ex.getMessage()));
+
+    driver.get(&quot;https://staging.example.com/checkout&quot;);
+    // Run normal Page Object assertions...
+    assertTrue(errors.isEmpty(), &quot;Unexpected browser errors: &quot; + errors);
+}
+
+// 2. Sub-second auth bypass: navigate to origin, inject cookie from API login
+driver.get(&quot;https://staging.example.com/robots.txt&quot;); // Fast lightweight origin hit
+driver.manage().addCookie(new Cookie(&quot;session_id&quot;, apiSessionToken));
+driver.get(&quot;https://staging.example.com/dashboard&quot;); // Already logged in!
+</code></pre>
+<p>Notice that subtle cookie rule: browsers forbid calling <code>addCookie()</code> while sitting on <code>about:blank</code>! Visiting a tiny fast URL on the target origin first (like <code>/favicon.ico</code> or <code>/robots.txt</code>) satisfies same-origin security in milliseconds before loading your protected dashboard.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Hardcoding version-pinned CDP packages (<code>devtools.v129.*</code>) across auto-updating Chrome.</strong> Chrome updates every few weeks; tightly coupled CDP bindings break silently when CI upgrades Chrome past the matching <code>selenium-devtools-vXXX</code> artifact! Prefer Selenium&#39;s <strong>browser-agnostic WebDriver BiDi APIs</strong> (<code>LogInspector</code>, <code>Network</code>) whenever possible so tests survive browser upgrades smoothly.</p>
+<p><strong>2. Calling <code>driver.manage().addCookie()</code> before navigating to the target domain.</strong> WebDriver throws <code>InvalidCookieDomainException</code> if the current browser URL does not match the cookie&#39;s domain. Hit a tiny lightweight endpoint on the exact same origin first.</p>
+<p><strong>3. Failing tests on noisy third-party console errors you don&#39;t own.</strong> External analytics tags, blocked fonts, or ad pixels occasionally log harmless <code>404</code> console messages in staging. Maintain a narrow, documented allowlist of known third-party noise rather than disabling console-error checks altogether.</p>
+<p><strong>4. Using <code>NetworkInterceptor</code> without scoping URL matchers tightly.</strong> Intercepting <em>all</em> traffic to inject a single mocked <code>500</code> response slows down static JS/CSS loading. Match only the exact target API route inside your <code>Route.matching(req -&gt; req.getUri().contains(&quot;/api/billing&quot;))</code> predicate!</p>
+<p><strong>5. Forgetting to close <code>LogInspector</code> or <code>NetworkInterceptor</code> resources.</strong> Always wrap them in Java&#39;s <code>try (...)</code> (try-with-resources) block so listeners cleanly detach between tests—preventing cross-test log bleed and memory leaks in parallel Grid runs.</p>
+<h2>Comparison: Classic WebDriver vs. CDP vs. WebDriver BiDi</h2>
+<table>
+<thead>
+<tr>
+<th>Capability</th>
+<th>WebDriver Classic</th>
+<th>Chrome DevTools (CDP)</th>
+<th>WebDriver BiDi (W3C)</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Cross-browser support</td>
+<td>All browsers</td>
+<td>Chrome / Edge only</td>
+<td><strong>Chrome, Firefox, Edge</strong></td>
+</tr>
+<tr>
+<td>Console / JS error streaming</td>
+<td>Limited polling</td>
+<td>Full native stream</td>
+<td><strong>Full standard stream</strong></td>
+</tr>
+<tr>
+<td>Network interception</td>
+<td>Needs external proxy</td>
+<td>Built-in</td>
+<td><strong>Built-in standard</strong></td>
+</tr>
+<tr>
+<td>Upgrade resilience</td>
+<td>Very high</td>
+<td>Breaks on version drift</td>
+<td><strong>High (W3C contract)</strong></td>
+</tr>
+</tbody></table>
+<h2>Pairing BiDi Diagnostics With CI Failure Artifacts</h2>
+<p>In parallel Selenium Grid runs, combine BiDi console/network captures with failure screenshots inside your TestNG/JUnit <code>@AfterMethod</code> hook. Whenever an assertion fails on CI, attach both the <strong>PNG screenshot</strong> and the <strong>captured browser console/exception buffer</strong> directly to your Allure or Extent report—giving developers the exact root cause in ten seconds without reproducing the test locally!</p>
+<p>When rolling out console-error assertions across a legacy app for the first time, start in <strong>warn-only reporting mode</strong> for one sprint: log every captured <code>console.error</code> without failing the build, fix the real product bugs it uncovers, and add narrow ignore filters only for genuinely unactionable third-party noise. Once clean, flip the assertion to strict fail-on-error so no new silent JavaScript regressions ever slip past CI again.</p>
+<h2>Master Selenium 4 BiDi, CDP &amp; Grid Hands-On</h2>
+<p>To explore interactive WebDriver BiDi event streams, locator strategies, <code>FluentWait</code> tuning, cookie/localStorage auth bypass labs, and Dockerized Grid 4 architectures, visit the <strong><a href="https://selenium.edxpro.in">Selenium Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Should I choose WebDriver BiDi over CDP for new Selenium 4 tests?</strong>
+Yes—prefer <strong>WebDriver BiDi</strong> for standard capabilities like console logging, JS exception listeners, and basic network interception because it is a cross-browser W3C standard. Fall back to <strong>CDP</strong> strictly for Chromium-only knobs like CPU throttling or low-level memory profiling.</p>
+<p><strong>Do I still need <em>one</em> UI test for the actual login form if I inject cookies elsewhere?</strong>
+Yes! Keep a single dedicated smoke spec that tests the real <code>/login</code> UI end-to-end (including invalid passwords and MFA/error banners), and use API + cookie injection to speed up every other feature test.</p>
+<p><strong>Can Selenium 4 BiDi run against a Dockerized Selenium Grid 4?</strong>
+Yes. Set <code>options.enableBiDi()</code> on ChromeOptions/FirefoxOptions when creating your <code>RemoteWebDriver</code> against Grid 4.x (matching browser and hub versions) to stream BiDi events directly from containerized browser nodes.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#selenium</span><span class="tag">#bidi</span><span class="tag">#cdp</span><span class="tag">#qa</span><span class="tag">#automation</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Selenium hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://selenium.edxpro.in">Open Selenium Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/nodejs/nodejs-async-local-storage-tracing/">
+            <div>
+              <span class="pill">Node.js</span>
+              <h2>Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling</h2>
+              <p>Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/rag/rag-reranking-cross-encoders-rrf/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Reranking &amp; Reciprocal Rank Fusion: Fixing Noisy Top-K Retrieval</h2>
+              <p>Upgrade weak vector-only RAG accuracy by fusing BM25 keyword and dense embeddings with Reciprocal Rank Fusion (RRF), then precision-reranking with a Cross-Encoder.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/dsa/sliding-window-vs-two-pointers-guide/">
+            <div>
+              <span class="pill">DSA</span>
+              <h2>Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)</h2>
+              <p>Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2027 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

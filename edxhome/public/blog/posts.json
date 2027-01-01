@@ -1,5 +1,95 @@
 [
   {
+    "slug": "nodejs-async-local-storage-tracing",
+    "categorySlug": "nodejs",
+    "title": "Node.js AsyncLocalStorage: Request Context & Correlation IDs Without Prop Drilling",
+    "category": "Node.js",
+    "date": "2027-01-02",
+    "draft": false,
+    "readTime": "7 min read",
+    "excerpt": "Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling.",
+    "subdomainUrl": "https://node.edxpro.in",
+    "tags": [
+      "nodejs",
+      "asynclocalstorage",
+      "observability",
+      "logging",
+      "backend"
+    ]
+  },
+  {
+    "slug": "rag-reranking-cross-encoders-rrf",
+    "categorySlug": "rag",
+    "title": "RAG Reranking & Reciprocal Rank Fusion: Fixing Noisy Top-K Retrieval",
+    "category": "RAG",
+    "date": "2027-01-02",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Upgrade weak vector-only RAG accuracy by fusing BM25 keyword and dense embeddings with Reciprocal Rank Fusion (RRF), then precision-reranking with a Cross-Encoder.",
+    "subdomainUrl": "https://rag.edxpro.in",
+    "tags": [
+      "rag",
+      "reranking",
+      "bm25",
+      "vector-search",
+      "ai-engineering"
+    ]
+  },
+  {
+    "slug": "selenium-bidi-cdp-network-interception",
+    "categorySlug": "selenium",
+    "title": "Selenium 4 BiDi & CDP: Console Errors, Network Mocking & Sub-Second Auth",
+    "category": "Selenium",
+    "date": "2027-01-02",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP.",
+    "subdomainUrl": "https://selenium.edxpro.in",
+    "tags": [
+      "selenium",
+      "bidi",
+      "cdp",
+      "qa",
+      "automation"
+    ]
+  },
+  {
+    "slug": "sliding-window-vs-two-pointers-guide",
+    "categorySlug": "dsa",
+    "title": "Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)",
+    "category": "DSA",
+    "date": "2027-01-02",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns.",
+    "subdomainUrl": "https://dsa.edxpro.in",
+    "tags": [
+      "dsa",
+      "algorithms",
+      "two-pointers",
+      "sliding-window",
+      "interviews"
+    ]
+  },
+  {
+    "slug": "typescript-branded-types-result-monad",
+    "categorySlug": "typescript",
+    "title": "TypeScript Branded Types & Result Pattern: Safer IDs and Explicit Errors",
+    "category": "TypeScript",
+    "date": "2027-01-02",
+    "draft": false,
+    "readTime": "8 min read",
+    "excerpt": "Prevent accidentally swapping UserId with OrderId in TypeScript using zero-cost Branded Types, and replace surprise thrown exceptions with explicit Result<T, E> unions.",
+    "subdomainUrl": "https://ts.edxpro.in",
+    "tags": [
+      "typescript",
+      "branded-types",
+      "result-pattern",
+      "type-safety",
+      "frontend"
+    ]
+  },
+  {
     "slug": "docker-buildx-cache-layer-optimization",
     "categorySlug": "docker",
     "title": "Docker Build Speed & Security: Layer Caching, BuildKit & Distroless Images",

@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling | edxpro.in Blog</title>
+  <meta name="description" content="Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling." />
+  <meta name="keywords" content="nodejs, asynclocalstorage, observability, logging, backend" />
+  <link rel="canonical" href="https://edxpro.in/blog/nodejs/nodejs-async-local-storage-tracing/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling" />
+  <meta property="og:description" content="Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling." />
+  <meta property="og:url" content="https://edxpro.in/blog/nodejs/nodejs-async-local-storage-tracing/" />
+  <meta property="article:published_time" content="2027-01-02" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling" />
+  <meta name="twitter:description" content="Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Node.js AsyncLocalStorage: Request Context & Correlation IDs Without Prop Drilling","description":"Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling.","datePublished":"2027-01-02","dateModified":"2027-01-02","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/nodejs/nodejs-async-local-storage-tracing/","keywords":"nodejs, asynclocalstorage, observability, logging, backend"}</script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3492245629869575"
+     crossorigin="anonymous"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / Node.js
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">Node.js</span>
+        <h1>Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling</h1>
+        <div class="meta">
+          <time datetime="2027-01-02">2027-01-02</time>
+          <span>&middot;</span>
+          <span>7 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Thread-Local Storage Built for Single-Threaded Async JS</h2>
+<p>In Java, Python, or Go backends, attaching a <code>requestId</code> or <code>tenantId</code> to every log line emitted deep inside a service or repository is straightforward. In <strong>Node.js</strong>, thousands of concurrent HTTP requests interleave on <strong>one single event-loop thread</strong>—so storing <code>let currentRequestId;</code> at module scope immediately mixes Customer A&#39;s logs with Customer B&#39;s logs!</p>
+<p>To avoid that bug, teams traditionally passed <code>(req, ctx, traceId)</code> down through <em>every single function signature</em> across controllers, services, helpers, and repositories (<strong>prop drilling</strong>).</p>
+<p>Node.js&#39;s built-in <strong><code>AsyncLocalStorage</code></strong> (from <code>node:async_hooks</code>) solves this cleanly at the runtime level. It tracks an isolated context store across every <code>await</code>, <code>Promise.then()</code>, <code>setTimeout()</code>, and database callback spawned inside <strong><code>als.run(store, fn)</code></strong>—so any logger or helper deep in the call stack calls <code>als.getStore()</code> and reads the <em>exact</em> right request&#39;s <code>requestId</code> and <code>tenantId</code> automatically, with zero cross-request leakage!</p>
+<h2>A Realistic Production Scenario: Interleaved Logs During a Billing Incident</h2>
+<p>Consider an Express/Fastify payment service handling 300 concurrent requests per second. When a webhook returned <code>500 Internal Server Error</code>, searching production logs showed dozens of unrelated <code>&quot;Card declined&quot;</code> and <code>&quot;DB query took 420ms&quot;</code> messages interleaved together—with no shared <code>requestId</code> connecting which log belonged to which HTTP call!</p>
+<p>Adding a lightweight 15-line <code>AsyncLocalStorage</code> middleware at the HTTP entry point—and injecting <code>requestId</code> + <code>tenantId</code> automatically inside the Pino/Winston logger mixin—attached full correlation IDs to <strong>every single log line across every service and DB query</strong> without modifying 80 existing function signatures!</p>
+<h2>Before and After: Prop-Drilling <code>reqId</code> Everywhere vs. <code>AsyncLocalStorage</code></h2>
+<p>Notice how clean service functions become once context flows implicitly along the asynchronous execution chain.</p>
+<pre><code class="language-js">// Before: painful prop drilling through every single helper &amp; repository!
+async function createOrder(data, reqId, tenantId) {
+  logger.info({ reqId, tenantId }, &#39;Creating order&#39;);
+  await reserveInventory(data.items, reqId, tenantId);
+  await chargeCard(data.total, reqId, tenantId);
+}
+
+// After: built-in AsyncLocalStorage attaches context automatically
+import { AsyncLocalStorage } from &#39;node:async_hooks&#39;;
+import { randomUUID } from &#39;node:crypto&#39;;
+
+export const requestContext = new AsyncLocalStorage();
+
+// Express middleware — wraps the entire request lifecycle cleanly
+export function contextMiddleware(req, res, next) {
+  const store = {
+    requestId: req.headers[&#39;x-request-id&#39;] || randomUUID(),
+    tenantId: req.headers[&#39;x-tenant-id&#39;] || &#39;anonymous&#39;,
+  };
+  res.setHeader(&#39;x-request-id&#39;, store.requestId);
+  requestContext.run(store, () =&gt; next());
+}
+
+// Any deeply nested logger or helper reads the exact request&#39;s store!
+export function logInfo(message, extra = {}) {
+  const ctx = requestContext.getStore();
+  console.log(JSON.stringify({ level: &#39;info&#39;, message, ...ctx, ...extra }));
+}
+</code></pre>
+<p>Even when <code>createOrder</code> awaits three parallel Postgres queries and two external <code>fetch()</code> calls concurrently across 200 simultaneous users, <code>requestContext.getStore()</code> inside every callback reliably returns its <strong>own</strong> request&#39;s <code>requestId</code>!</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Using <code>enterWith()</code> instead of <code>run()</code> carelessly.</strong> <code>als.enterWith(store)</code> mutates the <em>current</em> synchronous execution context without scoping it strictly to a callback, which can unexpectedly leak context across reused connection/event pools. Prefer <strong><code>als.run(store, () =&gt; next())</code></strong> for clean, bounded lifetimes.</p>
+<p><strong>2. Calling <code>getStore()</code> outside an active <code>run()</code> scope and crashing.</strong> Background cron jobs, startup scripts, and unit tests don&#39;t pass through HTTP middleware—so <code>requestContext.getStore()</code> returns <code>undefined</code>. Always guard accesses defensively (<code>ctx?.requestId</code>) rather than assuming a store always exists.</p>
+<p><strong>3. Losing context across custom callback queues or old pooling libraries.</strong> Most native Node.js APIs (<code>Promise</code>, timers, <code>fs</code>, <code>http</code>, <code>pg</code>, <code>fetch</code>) propagate <code>AsyncLocalStorage</code> seamlessly. However, custom in-memory batching queues that detach callbacks from the originating caller break automatic propagation unless you capture the snapshot explicitly with <strong><code>AsyncLocalStorage.bind()</code></strong> or <code>AsyncResource</code>.</p>
+<p><strong>4. Storing huge mutable objects (like full <code>req</code> / <code>res</code> bodies) inside the store.</strong> Keep the <code>AsyncLocalStorage</code> store tiny and immutable—just IDs (<code>requestId</code>, <code>traceId</code>, <code>tenantId</code>, <code>userId</code>). Storing large payloads pins them in memory across every async timer and child promise spawned during that request!</p>
+<p><strong>5. Confusing <code>AsyncLocalStorage</code> with authentication/security boundaries.</strong> Always treat <code>requestContext</code> as an observability and convenience layer—explicitly pass validated authorization arguments into sensitive database mutations or verify tenant scoping inside repository helpers where security audits can see it clearly.</p>
+<h2>Comparison: Module Global vs. Prop Drilling vs. <code>AsyncLocalStorage</code></h2>
+<table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Safe Under Concurrency?</th>
+<th>Function Signature Noise</th>
+<th>Best Fit</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Module-level <code>let reqId</code></td>
+<td><strong>No (data leak!)</strong></td>
+<td>Low</td>
+<td>Never in async servers</td>
+</tr>
+<tr>
+<td>Manual prop drilling</td>
+<td>Yes</td>
+<td>High (every layer!)</td>
+<td>Critical explicit auth params</td>
+</tr>
+<tr>
+<td><code>AsyncLocalStorage</code></td>
+<td><strong>Yes (isolated)</strong></td>
+<td>Zero</td>
+<td>Logging, tracing, <code>requestId</code>, metrics</td>
+</tr>
+</tbody></table>
+<h2>Pairing <code>AsyncLocalStorage</code> With Structured JSON Logging &amp; OpenTelemetry</h2>
+<p>OpenTelemetry&#39;s Node.js SDK actually uses <code>AsyncLocalStorage</code> under the hood to track the currently active trace span across async hops! Combining your app&#39;s <code>requestContext</code> with Pino&#39;s <code>mixin()</code> option automatically enriches every log line with <code>traceId</code>, <code>spanId</code>, <code>requestId</code>, and <code>tenantId</code>—letting you click one single log line in Grafana/Datadog and jump straight to the exact flamegraph of that slow request.</p>
+<p>Keep one important boundary in mind when scaling out: <code>AsyncLocalStorage</code> does <strong>not</strong> automatically cross OS process boundaries, background message queues (BullMQ/SQS/Kafka), or <code>worker_threads</code>. Whenever you enqueue an async job or spawn a worker message, serialize <code>{ requestId, traceId, tenantId }</code> explicitly inside the job metadata payload, then start a fresh <code>requestContext.run(payloadMeta, ...)</code> inside the worker consumer. That keeps end-to-end correlation unbroken from the user&#39;s initial HTTP click all the way through background email and invoice jobs.</p>
+<p>Finally, write a tiny integration test verifying that two concurrent requests (<code>Promise.all([fetch(&#39;/a&#39;), fetch(&#39;/b&#39;)])</code>) with different <code>x-request-id</code> headers never swap IDs across <code>await</code> boundaries. That single regression test takes ten lines and protects your observability pipeline forever whenever teams refactor middleware or upgrade HTTP frameworks.</p>
+<h2>Master Node.js Async Context &amp; Runtime Internals Hands-On</h2>
+<p>To explore interactive <code>AsyncLocalStorage</code> propagation trees, event-loop phase visualizers, streams backpressure, and worker threads, visit the <strong><a href="https://node.edxpro.in">Node.js Interactive Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Does <code>AsyncLocalStorage</code> add noticeable performance overhead?</strong>
+In modern Node.js 20–22+, <code>AsyncLocalStorage</code> overhead is very small for typical web APIs (well under ~1–2% in real I/O-bound services) and far outweighed by clean structured observability during production incidents.</p>
+<p><strong>Does <code>AsyncLocalStorage</code> work inside Fastify, Express, and Next.js Route Handlers?</strong>
+Yes—it is built directly into Node.js core (<code>node:async_hooks</code>). Wrap Express/Fastify requests with a small middleware calling <code>requestContext.run(store, () =&gt; next())</code>.</p>
+<p><strong>Can I pass an <code>AbortSignal</code> or database transaction client via <code>AsyncLocalStorage</code>?</strong>
+Yes—many ORMs and unit-of-work helpers pass active transaction handles cleanly via <code>AsyncLocalStorage</code> so nested repository methods automatically join the enclosing transaction without threading a <code>tx</code> argument everywhere.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#nodejs</span><span class="tag">#asynclocalstorage</span><span class="tag">#observability</span><span class="tag">#logging</span><span class="tag">#backend</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice Node.js hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://node.edxpro.in">Open Node.js Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/rag/rag-reranking-cross-encoders-rrf/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Reranking &amp; Reciprocal Rank Fusion: Fixing Noisy Top-K Retrieval</h2>
+              <p>Upgrade weak vector-only RAG accuracy by fusing BM25 keyword and dense embeddings with Reciprocal Rank Fusion (RRF), then precision-reranking with a Cross-Encoder.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/selenium/selenium-bidi-cdp-network-interception/">
+            <div>
+              <span class="pill">Selenium</span>
+              <h2>Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth</h2>
+              <p>Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/dsa/sliding-window-vs-two-pointers-guide/">
+            <div>
+              <span class="pill">DSA</span>
+              <h2>Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)</h2>
+              <p>Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2027 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>

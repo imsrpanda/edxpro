@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 <url><loc>https://edxpro.in/blog/</loc><changefreq>weekly</changefreq><priority>0.9</priority></url>
+<url><loc>https://edxpro.in/blog/nodejs/nodejs-async-local-storage-tracing/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/rag/rag-reranking-cross-encoders-rrf/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/selenium/selenium-bidi-cdp-network-interception/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/dsa/sliding-window-vs-two-pointers-guide/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
+<url><loc>https://edxpro.in/blog/typescript/typescript-branded-types-result-monad/</loc><lastmod>2027-01-02</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/docker/docker-buildx-cache-layer-optimization/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/agents/multi-agent-fan-out-handoff-evals/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>
 <url><loc>https://edxpro.in/blog/playwright/playwright-network-mocking-api-hybrid/</loc><lastmod>2027-01-01</lastmod><changefreq>monthly</changefreq><priority>0.8</priority></url>

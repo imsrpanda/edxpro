@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code) | edxpro.in Blog</title>
+  <meta name="description" content="Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns." />
+  <meta name="keywords" content="dsa, algorithms, two-pointers, sliding-window, interviews" />
+  <link rel="canonical" href="https://edxpro.in/blog/dsa/sliding-window-vs-two-pointers-guide/" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)" />
+  <meta property="og:description" content="Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns." />
+  <meta property="og:url" content="https://edxpro.in/blog/dsa/sliding-window-vs-two-pointers-guide/" />
+  <meta property="article:published_time" content="2027-01-02" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)" />
+  <meta name="twitter:description" content="Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns." />
+  <script type="application/ld+json">{"@context":"https://schema.org","@type":"TechArticle","headline":"Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)","description":"Stop mixing up Two Pointers and Sliding Window in coding interviews. Learn the exact mental model, invariants, edge cases, and negative-number traps for both O(n) patterns.","datePublished":"2027-01-02","dateModified":"2027-01-02","author":{"@type":"Organization","name":"edxpro.in"},"publisher":{"@type":"Organization","name":"edxpro.in","url":"https://edxpro.in"},"mainEntityOfPage":"https://edxpro.in/blog/dsa/sliding-window-vs-two-pointers-guide/","keywords":"dsa, algorithms, two-pointers, sliding-window, interviews"}</script>
+  <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-3492245629869575"
+     crossorigin="anonymous"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #050816;
+      --surface: #0b1120;
+      --surface-2: #111827;
+      --border: #1e293b;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #06b6d4;
+      --accent-2: #10b981;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.7;
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: #38bdf8; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+    .nav {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(5, 8, 22, 0.92);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+    }
+    .nav-inner {
+      max-width: 1120px; margin: 0 auto; padding: 14px 20px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .brand { font-weight: 800; font-size: 1.1rem; color: #fff; letter-spacing: -0.02em; }
+    .brand span { color: var(--accent); }
+    .nav-links { display: flex; gap: 16px; font-size: 0.875rem; align-items: center; }
+    .nav-links a { color: var(--muted); font-weight: 500; }
+    .nav-links a:hover { color: #fff; text-decoration: none; }
+    .pill {
+      display: inline-block; padding: 3px 10px; border-radius: 999px;
+      font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+      background: rgba(6, 182, 212, 0.14); color: #67e8f9;
+      border: 1px solid rgba(6, 182, 212, 0.35);
+    }
+    .tag {
+      display: inline-block; padding: 2px 8px; border-radius: 6px;
+      font-size: 0.72rem; color: #cbd5e1; background: #1e293b;
+      margin: 0 6px 6px 0;
+    }
+    .article-shell {
+      max-width: 780px; margin: 40px auto 64px; padding: 0 20px;
+    }
+    .breadcrumb { font-size: 0.82rem; color: var(--muted); margin-bottom: 16px; }
+    .article-header h1 {
+      font-size: clamp(1.85rem, 4vw, 2.5rem);
+      line-height: 1.2; color: #fff; margin: 12px 0; letter-spacing: -0.025em;
+    }
+    .meta {
+      display: flex; flex-wrap: wrap; gap: 12px; font-size: 0.85rem; color: var(--muted);
+      margin-bottom: 24px;
+    }
+    .prose h2 { color: #fff; margin-top: 2rem; font-size: 1.45rem; letter-spacing: -0.015em; }
+    .prose h3 { color: #f1f5f9; margin-top: 1.5rem; font-size: 1.15rem; }
+    .prose p, .prose li { color: #cbd5e1; font-size: 1.02rem; }
+    .prose code {
+      background: #0f172a; border: 1px solid #1e293b; padding: 2px 6px;
+      border-radius: 5px; font-size: 0.88em; color: #67e8f9;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .prose pre {
+      background: #030712; border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; overflow-x: auto; margin: 18px 0;
+    }
+    .prose pre code { background: none; border: none; padding: 0; color: #e2e8f0; }
+    .prose blockquote {
+      margin: 18px 0; padding: 12px 16px; border-left: 3px solid var(--accent);
+      background: rgba(6, 182, 212, 0.08); border-radius: 0 8px 8px 0;
+    }
+    .cta-box {
+      margin: 40px 0 32px; padding: 22px; border-radius: 16px;
+      background: linear-gradient(135deg, rgba(6,182,212,0.14), rgba(16,185,129,0.12));
+      border: 1px solid rgba(6,182,212,0.35);
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px;
+    }
+    .cta-btn {
+      display: inline-block; padding: 10px 18px; border-radius: 10px;
+      background: #06b6d4; color: #04101c; font-weight: 700; font-size: 0.9rem;
+    }
+    .cta-btn:hover { background: #22d3ee; text-decoration: none; }
+    .grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+      gap: 18px; margin-top: 24px;
+    }
+    .card {
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 20px; border-radius: 14px; background: var(--surface);
+      border: 1px solid var(--border); transition: border-color 0.2s, transform 0.2s;
+    }
+    .card:hover { border-color: rgba(6,182,212,0.55); transform: translateY(-2px); text-decoration: none; }
+    .card h2 { font-size: 1.1rem; color: #fff; margin: 10px 0 8px; line-height: 1.35; }
+    .card p { font-size: 0.9rem; color: var(--muted); margin: 0 0 14px; }
+    .hero { padding: 48px 0 24px; }
+    .hero h1 { font-size: clamp(2rem, 4.5vw, 3rem); color: #fff; margin: 10px 0; letter-spacing: -0.03em; }
+    .hero p { color: var(--muted); max-width: 680px; font-size: 1.05rem; margin: 0; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 24px 0 10px; }
+    .search {
+      flex: 1 1 260px; padding: 10px 14px; border-radius: 10px;
+      border: 1px solid var(--border); background: var(--surface); color: #fff; font-size: 0.92rem;
+    }
+    .filter-btn {
+      padding: 7px 13px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.8rem; font-weight: 600;
+      cursor: pointer;
+    }
+    .filter-btn.active { background: #06b6d4; color: #04101c; border-color: #06b6d4; }
+    footer {
+      border-top: 1px solid var(--border); margin-top: 64px; padding: 28px 20px;
+      text-align: center; font-size: 0.85rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  
+  <nav class="nav" aria-label="Primary navigation">
+    <div class="nav-inner">
+      <a class="brand" href="/">edx<span>pro</span>.in</a>
+      <div class="nav-links">
+        <a href="/">Skill Atlas</a>
+        <a href="/blog/">Engineering Blog</a>
+      </div>
+    </div>
+  </nav>
+  <main class="article-shell">
+    <div class="breadcrumb">
+      <a href="/">Home</a> / <a href="/blog/">Blog</a> / DSA
+    </div>
+    <article>
+      <header class="article-header">
+        <span class="pill">DSA</span>
+        <h1>Sliding Window vs. Two Pointers: When to Use Each Pattern (With Code)</h1>
+        <div class="meta">
+          <time datetime="2027-01-02">2027-01-02</time>
+          <span>&middot;</span>
+          <span>8 min read</span>
+        </div>
+      </header>
+      <div class="prose">
+        <h2>The Core Mental Model: Pairs vs. Contiguous Ranges</h2>
+<p><strong>Two Pointers</strong> and <strong>Sliding Window</strong> are two of the highest-leverage <code>O(n)</code> patterns in Data Structures &amp; Algorithms—and they look deceptively similar because both move <code>left</code> and <code>right</code> indices across an array without nested <code>for</code> loops.</p>
+<p>The clean distinction takes one sentence:</p>
+<ul>
+<li><strong>Two Pointers</strong> compares or coordinates <strong>two individual positions</strong> (often moving inward from both ends on a sorted array, or fast/slow moving forward to partition elements in place). It cares about <em>pairs</em>, <em>partitions</em>, or <em>palindromes</em>.</li>
+<li><strong>Sliding Window</strong> maintains an <strong>aggregate state over every element inside the contiguous range <code>[left..right]</code></strong> (sum, character frequency map, unique count, or max/min deque). It cares about <em>subarrays</em> or <em>substrings</em>.</li>
+</ul>
+<p>Recognizing which invariant your problem needs in the first 30 seconds saves you from forcing the wrong loop—and immediately drops brute-force <code>O(n²)</code> solutions straight to linear <code>O(n)</code> time!</p>
+<h2>A Realistic Production Scenario: Rolling Error Spikes &amp; Pair Reconciliation</h2>
+<p>Consider two backend problems side by side inside an analytics platform. First, the alerting engine scans millions of timestamped per-second log counts to find the <strong>longest contiguous stretch</strong> with total errors ≤ <code>50</code>. Because it tracks a cumulative <strong>contiguous range</strong>, <strong>Sliding Window</strong> expands <code>right</code>, adds errors, and shrinks <code>left</code> whenever the sum exceeds <code>50</code> in strict <code>O(n)</code>.</p>
+<p>Second, a ledger reconciliation batch searches a <strong>sorted list of transaction amounts</strong> for two entries that cancel each other out (<code>a + b === 0</code>). It cares only about <strong>individual pairs</strong>, not the sum of everything between them—so inward <strong>Two Pointers</strong> (<code>left = 0</code>, <code>right = n - 1</code>) solves it in <code>O(n)</code> time and <code>O(1)</code> extra space!</p>
+<h2>Before and After: Brute-Force <code>O(n²)</code> vs. Dynamic Sliding Window &amp; Two Pointers</h2>
+<p>Notice how both solutions guarantee each pointer moves at most <code>n</code> times—eliminating redundant inner rescans completely.</p>
+<pre><code class="language-ts">// Sliding Window: shortest subarray with sum &gt;= target (POSITIVE integers only!)
+export function minSubArrayLen(target: number, nums: number[]): number {
+  let left = 0;
+  let windowSum = 0;
+  let best = Infinity;
+
+  for (let right = 0; right &lt; nums.length; right++) {
+    windowSum += nums[right];
+    while (windowSum &gt;= target) {
+      best = Math.min(best, right - left + 1);
+      windowSum -= nums[left++];
+    }
+  }
+  return best === Infinity ? 0 : best;
+}
+
+// Two Pointers: pair sum on a SORTED array in O(n) time &amp; O(1) space
+export function twoSumSorted(sorted: number[], target: number): [number, number] {
+  let left = 0;
+  let right = sorted.length - 1;
+
+  while (left &lt; right) {
+    const sum = sorted[left] + sorted[right];
+    if (sum === target) return [left, right];
+    if (sum &lt; target) left++;
+    else right--;
+  }
+  return [-1, -1];
+}
+</code></pre>
+<p>Watch the subtle difference: <code>minSubArrayLen</code> tracks the running <strong>range total</strong> <code>windowSum</code> across <code>[left..right]</code>, whereas <code>twoSumSorted</code> inspects only the <strong>two endpoint values</strong> <code>sorted[left]</code> and <code>sorted[right]</code>.</p>
+<h2>Common Pitfalls and Debugging Tips</h2>
+<p><strong>1. Using Sliding Window on subarrays containing negative numbers.</strong> This is the #1 interview bug. When negatives exist, shrinking <code>left</code> can <em>increase</em> <code>windowSum</code> instead of decreasing it—breaking monotonicity! For subarray sums with negatives, pivot immediately to <strong>Prefix Sum + Hash Map</strong>.</p>
+<p><strong>2. Forgetting to sort (or preserve original indices) for inward Two Pointers.</strong> Moving <code>left++</code> when <code>sum &lt; target</code> works <em>only</em> because the array is sorted ascending. If the problem requires returning <em>original</em> indices from an unsorted array, use a <strong>Hash Map</strong> instead of sorting in place.</p>
+<p><strong>3. Confusing &quot;minimize window&quot; vs. &quot;maximize window&quot; update placement.</strong> When finding the <strong>shortest valid</strong> window, update <code>best</code> <em>inside</em> the <code>while (valid)</code> shrink loop. When finding the <strong>longest valid</strong> window, shrink <code>while (invalid)</code> first and update <code>best</code> <em>outside</em> the <code>while</code> loop once validity is restored.</p>
+<p><strong>4. Assuming the nested <code>while</code> inside the <code>for</code> loop makes runtime <code>O(n²)</code>.</strong> Both <code>left</code> and <code>right</code> only ever move forward from <code>0</code> to <code>n</code>. Even if <code>while</code> executes 10 times on one step, <code>left</code> can never exceed <code>n</code> across the <em>entire</em> algorithm—proving strict amortized <strong><code>O(n)</code></strong> time.</p>
+<p><strong>5. Using <code>Map</code> frequency checks carelessly on Sliding Window strings.</strong> Remember to decrement and <code>delete</code> (or track a <code>matched</code> counter) when a character exits on the left so stale zero-count keys never confuse <code>map.size</code> checks!</p>
+<h2>Comparison: Two Pointers vs. Sliding Window vs. Prefix Sum + Map</h2>
+<table>
+<thead>
+<tr>
+<th>Problem Clue</th>
+<th>Best Pattern</th>
+<th>Requires Sorted?</th>
+<th>Handles Negatives?</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Pair sum / palindrome / partition</td>
+<td>Two Pointers</td>
+<td>Usually (for inward)</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Longest/shortest contiguous range</td>
+<td>Sliding Window</td>
+<td>No</td>
+<td><strong>No</strong> (sum problems)</td>
+</tr>
+<tr>
+<td>Subarray sum equals <code>k</code> (with negatives)</td>
+<td>Prefix Sum + Hash Map</td>
+<td>No</td>
+<td><strong>Yes</strong></td>
+</tr>
+<tr>
+<td>Fixed-size rolling average of length <code>k</code></td>
+<td>Fixed Sliding Window</td>
+<td>No</td>
+<td>Yes</td>
+</tr>
+<tr>
+<td>Remove duplicates in place</td>
+<td>Slow/Fast Pointers</td>
+<td>Yes</td>
+<td>Yes</td>
+</tr>
+</tbody></table>
+<h2>The 3-Step Pattern Recognition Checklist</h2>
+<p>Before writing a single line of code in an interview or performance refactor, ask three fast questions in order:</p>
+<ol>
+<li>Does the question ask for a <strong>contiguous</strong> subarray or substring? If yes, lean <strong>Sliding Window</strong>—and check immediately whether negative numbers could break monotonicity.</li>
+<li>Does it ask for <strong>two elements</strong> (or an in-place partition / cycle detection)? If yes, check <strong>Two Pointers</strong> (or fast/slow Floyd pointers).</li>
+<li>Does it fail monotonicity because of arbitrary negative values or exact count <code>=== k</code> queries? Switch cleanly to <strong>Prefix Sum + Hash Map</strong> without hesitation.</li>
+</ol>
+<p>Practicing this tiny mental decision tree turns unfamiliar problem prompts into familiar, predictable linear-time templates. Always dry-run your boundary conditions (<code>[]</code>, <code>[1]</code>, all identical elements, and target missing) out loud before coding—most off-by-one bugs vanish the instant you trace the very first and last iteration on paper.</p>
+<h2>Master DSA Patterns &amp; Visual Steppers Hands-On</h2>
+<p>To practice interactive Big-O comparisons, live Binary Search steppers, Sliding Window max-sum explorers, BFS/DFS graph traversals, DP tabulation tables, and 28 Master DSA lessons, visit the <strong><a href="https://dsa.edxpro.in">DSA Masterclass Studio</a></strong> on edxpro.in.</p>
+<h2>Frequently Asked Questions</h2>
+<p><strong>Can a Sliding Window contain a fixed size <code>k</code> instead of shrinking dynamically?</strong>
+Yes. Fixed-window problems (<code>max sum of length k</code>, <code>anagrams of length p</code>) simply add <code>nums[right]</code> and subtract <code>nums[right - k]</code> once <code>right &gt;= k</code>, keeping window width locked at <code>k</code>.</p>
+<p><strong>How does the classic &quot;At Most K&quot; trick work for exact-K subarray counts?</strong>
+For problems like <em>&quot;subarrays with exactly K distinct integers&quot;</em>, direct sliding window is tricky because expanding can preserve validity. Instead, compute <strong><code>atMost(K) - atMost(K - 1)</code></strong>—each <code>atMost</code> call is a crisp, bug-free dynamic sliding window!</p>
+<p><strong>Does Fast/Slow pointer cycle detection count as Two Pointers?</strong>
+Yes. Same-direction fast/slow pointers (tortoise and hare) are a core variant of Two Pointers used for finding the middle of a linked list, detecting cycles in <code>O(1)</code> space, and compacting sorted arrays in place.</p>
+
+      </div>
+      <div style="margin-top:28px">
+        <span class="tag">#dsa</span><span class="tag">#algorithms</span><span class="tag">#two-pointers</span><span class="tag">#sliding-window</span><span class="tag">#interviews</span>
+      </div>
+      <div class="cta-box">
+              <div>
+                <div style="font-size:0.78rem;color:#67e8f9;font-weight:700;text-transform:uppercase;letter-spacing:0.05em">Interactive Lab</div>
+                <div style="color:#fff;font-weight:700;font-size:1.05rem;margin-top:2px">Practice DSA hands-on</div>
+              </div>
+              <a class="cta-btn" href="https://dsa.edxpro.in">Open DSA Studio &rarr;</a>
+            </div>
+    </article>
+    
+    <section aria-label="Related articles" style="margin-top:44px">
+      <h2 style="color:#fff;font-size:1.25rem;margin-bottom:14px">Related Articles</h2>
+      <div class="grid">
+        
+          <a class="card" href="/blog/nodejs/nodejs-async-local-storage-tracing/">
+            <div>
+              <span class="pill">Node.js</span>
+              <h2>Node.js AsyncLocalStorage: Request Context &amp; Correlation IDs Without Prop Drilling</h2>
+              <p>Propagate request IDs, tenant IDs, and structured trace logs automatically across async Node.js services using built-in AsyncLocalStorage—zero req parameter drilling.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 7 min read</div>
+          </a>
+          <a class="card" href="/blog/rag/rag-reranking-cross-encoders-rrf/">
+            <div>
+              <span class="pill">RAG</span>
+              <h2>RAG Reranking &amp; Reciprocal Rank Fusion: Fixing Noisy Top-K Retrieval</h2>
+              <p>Upgrade weak vector-only RAG accuracy by fusing BM25 keyword and dense embeddings with Reciprocal Rank Fusion (RRF), then precision-reranking with a Cross-Encoder.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+          <a class="card" href="/blog/selenium/selenium-bidi-cdp-network-interception/">
+            <div>
+              <span class="pill">Selenium</span>
+              <h2>Selenium 4 BiDi &amp; CDP: Console Errors, Network Mocking &amp; Sub-Second Auth</h2>
+              <p>Go beyond basic DOM clicks in Selenium 4. Capture JS console errors, intercept HTTP requests, and inject auth cookies instantly using WebDriver BiDi and CDP.</p>
+            </div>
+            <div style="font-size:0.78rem;color:#94a3b8">2027-01-02 &middot; 8 min read</div>
+          </a>
+      </div>
+    </section>
+  </main>
+  
+  <footer>
+    <p>&copy; 2027 edxpro.in &mdash; Interactive Engineering Masterclasses &amp; Technical Blog.</p>
+    <p>
+      <a href="/">Skill Atlas</a> &middot;
+      <a href="/blog/">All Articles</a> &middot;
+      <a href="/about/">About</a> &middot;
+      <a href="/contact/">Contact</a> &middot;
+      <a href="/privacy-policy/">Privacy Policy</a> &middot;
+      <a href="/terms/">Terms</a> &middot;
+      <a href="/blog/sitemap.xml">Blog Sitemap</a>
+    </p>
+  </footer>
+</body>
+</html>
