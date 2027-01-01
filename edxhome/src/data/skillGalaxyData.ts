@@ -69,8 +69,8 @@ export const STACK_CLUSTERS: Record<StackId, StackCluster> = {
     glowColor: 'rgba(16, 185, 129, 0.45)',
     status: 'LIVE',
     position: [14, 3, 4],
-    subdomainIds: ['node', 'java', 'python', 'dotnet', 'sql', 'api'],
-    description: 'Microservices, asynchronous event loops, JVM HotSpot internals & Loom Virtual Threads, modern Python 3.12-3.13 free-threaded engines & TaskGroups, PostgreSQL indexing & query planner internals, .NET 10 LTS enterprise architectures, and robust API contracts.'
+    subdomainIds: ['node', 'java', 'python', 'dotnet', 'sql', 'api', 'dsa'],
+    description: 'Microservices, asynchronous event loops, JVM HotSpot internals & Loom Virtual Threads, modern Python 3.12-3.13 free-threaded engines & TaskGroups, PostgreSQL indexing & query planner internals, .NET 10 LTS enterprise architectures, robust API contracts, and Master Data Structures & Algorithms.'
   },
   devops: {
     id: 'devops',
@@ -457,6 +457,32 @@ export const SUBDOMAIN_NODES: SubdomainNode[] = [
       { title: 'API Gateways, Rate Limiting, Resiliency & OpenAPI 3.2', description: 'Gateway vs Mesh, CORS, Token Bucket, Circuit Breakers, Sunset & OpenAPI 3.2/AsyncAPI/Pact.', lessonCount: 5 }
     ]
   },
+  {
+    id: 'dsa',
+    subdomain: 'dsa',
+    domain: 'dsa.edxpro.in',
+    url: 'https://dsa.edxpro.in',
+    title: 'Data Structures & Algorithms Masterclass',
+    shortName: 'DSA',
+    stackId: 'backend',
+    status: 'LIVE',
+    lessonsCount: 28,
+    estimatedHours: '34 hrs',
+    difficulty: 'Advanced',
+    summary: 'Big-O, Arrays & Hashing, Sorting, KMP, Binary Search, Trees, Heaps, Graphs, LRU/LFU Caches, DP & Segment Trees.',
+    description: 'Master problem-solving patterns from Beginner to Master: Big-O complexity, prefix sums, hash maps, two pointers, sliding windows, sorting algorithms, binary search on answer space, KMP/Rabin-Karp, trees, heaps, tries, graphs, Dijkstra, Union-Find, LRU/LFU caches, backtracking, dynamic programming, greedy intervals, bit tricks, and Segment/Fenwick trees.',
+    tags: ['DSA', 'Big-O', 'Arrays', 'Binary Search', 'Trees', 'Graphs', 'Dynamic Programming', 'Segment Tree'],
+    prerequisites: ['js', 'python'],
+    position: [15.5, -1.5, 3.0],
+    iconName: 'Cpu',
+    featuredModules: [
+      { title: 'Complexity, Arrays & Hashing', description: 'Big-O, prefix sums, hash maps, two pointers & sliding windows.', lessonCount: 5 },
+      { title: 'Linked Lists, Stacks, Binary Search & Sorting', description: 'Floyd cycle detection, monotonic stack, answer-space binary search & Merge/Quick/Radix sort.', lessonCount: 6 },
+      { title: 'Trees, Heaps, Tries & String Matching', description: 'Recursion, DFS/BFS, BST validation, min-heaps, tries & KMP/Rabin-Karp.', lessonCount: 6 },
+      { title: 'Graphs, Union-Find, Backtracking & LRU/LFU', description: 'Topo sort, Dijkstra, DSU path compression, pruning & O(1) cache design.', lessonCount: 6 },
+      { title: 'Dynamic Programming, Greedy, Bits & Range Trees', description: 'Memoization, tabulation, Coin Change/LCS, intervals, XOR & Segment/Fenwick trees.', lessonCount: 5 }
+    ]
+  },
 
   // ==================== DEVOPS & CLOUD STACK (COMING SOON) ====================
   {
@@ -778,6 +804,9 @@ export const PREREQUISITE_LINKS: PrerequisiteLink[] = [
   { id: 'link-node-api', source: 'node', target: 'api', label: 'API Protocols', type: 'prerequisite' },
   { id: 'link-dotnet-sql', source: 'dotnet', target: 'sql', label: 'Relational Store', type: 'prerequisite' },
   { id: 'link-dotnet-api', source: 'dotnet', target: 'api', label: 'Clean Endpoints', type: 'prerequisite' },
+  { id: 'link-js-dsa', source: 'js', target: 'dsa', label: 'Core Algorithms', type: 'recommended' },
+  { id: 'link-python-dsa', source: 'python', target: 'dsa', label: 'Problem Solving', type: 'recommended' },
+  { id: 'link-dsa-api', source: 'dsa', target: 'api', label: 'Scale & Caching', type: 'recommended' },
 
   // DevOps Path
   { id: 'link-linux-docker', source: 'linux', target: 'docker', label: 'Kernel Namespaces', type: 'prerequisite' },
